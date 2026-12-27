@@ -2522,6 +2522,159 @@
       margin-bottom: 8px;
     }
 
+  
+    /* ===== Project Management Roadmap (Checkerboard Gantt Matrix) ===== */
+    .gantt-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: #FFFFFF;
+    }
+    .gantt-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: max-content;
+      min-width: 100%;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .gantt-table th, .gantt-table td {
+      border-right: 1px solid #EFECE4;
+      border-bottom: 1px solid #EFECE4;
+      padding: 0;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .gantt-th-month {
+      background: var(--navy);
+      color: #FFFFFF;
+      font-weight: 700;
+      padding: 7px 4px !important;
+      font-size: 0.76rem;
+      border-right: 1px solid rgba(255,255,255,0.22) !important;
+      white-space: nowrap;
+    }
+    .gantt-th-week {
+      background: #FAF9F6;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.68rem;
+      min-width: 28px;
+      height: 26px;
+      padding: 2px 2px !important;
+      white-space: nowrap;
+    }
+    .gantt-th-week.is-current-week {
+      background: #1B2A4A;
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+    .gantt-sticky-col1 {
+      position: sticky;
+      left: 0;
+      z-index: 6;
+      background: #FFFFFF;
+      min-width: 148px;
+      max-width: 180px;
+      text-align: left !important;
+      padding: 7px 10px !important;
+      border-right: 1px solid var(--border) !important;
+    }
+    .gantt-sticky-col2 {
+      position: sticky;
+      left: 148px;
+      z-index: 5;
+      background: #FFFFFF;
+      min-width: 156px;
+      max-width: 210px;
+      text-align: left !important;
+      padding: 7px 10px !important;
+      border-right: 2px solid var(--border-strong) !important;
+    }
+    th.gantt-sticky-col1, th.gantt-sticky-col2 {
+      z-index: 8;
+      background: var(--navy) !important;
+      color: #FFFFFF !important;
+    }
+    .gantt-group-row td {
+      text-align: left !important;
+      padding: 6px 12px !important;
+      font-weight: 700;
+      font-size: 0.78rem;
+      border-bottom: 1px solid var(--border) !important;
+    }
+    .gantt-group-sticky {
+      position: sticky;
+      left: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .gantt-cell {
+      width: 28px;
+      min-width: 28px;
+      height: 36px;
+      cursor: pointer;
+      position: relative;
+      transition: background-color 0.1s ease;
+    }
+    .gantt-cell:hover {
+      background: rgba(27, 42, 74, 0.08);
+    }
+    .gantt-cell.is-current-week {
+      background: rgba(27, 42, 74, 0.045);
+    }
+    .gantt-cell.is-range-start {
+      outline: 2px solid #B7791F;
+      outline-offset: -2px;
+      z-index: 3;
+    }
+    .gantt-bar-seg {
+      height: 20px;
+      margin-top: 8px;
+      display: block;
+      width: 100%;
+    }
+    .gantt-bar-single { border-radius: 6px; width: calc(100% - 4px); margin-left: 2px; }
+    .gantt-bar-start { border-radius: 6px 0 0 6px; width: calc(100% - 2px); margin-left: 2px; }
+    .gantt-bar-mid { border-radius: 0; width: 100%; }
+    .gantt-bar-end { border-radius: 0 6px 6px 0; width: calc(100% - 2px); margin-right: 2px; }
+    .gantt-task-title {
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: var(--navy);
+      cursor: pointer;
+      line-height: 1.3;
+      word-break: keep-all;
+    }
+    .gantt-task-title:hover { text-decoration: underline; }
+    .gantt-task-desc {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.3;
+      word-break: keep-all;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .gantt-task-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 0.68rem;
+      color: var(--text-subtle);
+    }
+    .goal-card-meta-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
   </style>
 </head>
 <body>
@@ -2537,9 +2690,9 @@
 
       <nav class="desktop-nav" aria-label="주요 메뉴">
         <button class="nav-btn active" data-tab="daily">일간</button>
-        <button class="nav-btn" data-tab="weekly">주간 나침반</button>
-        <button class="nav-btn" data-tab="values">가치·역할</button>
+        <button class="nav-btn" data-tab="weekly">주간</button>
         <button class="nav-btn" data-tab="goals">목표·검색</button>
+        <button class="nav-btn" data-tab="values">가치·역할</button>
       </nav>
 
       <div class="header-actions">
@@ -2822,6 +2975,24 @@
     <!-- ==================== GOALS & SEARCH VIEW ==================== -->
     <section id="view-goals" class="view-section" aria-label="목표 및 통합 검색">
       <div class="stack">
+        <!-- Primary Top Section: Project Management Roadmap (Checkerboard Gantt) -->
+        <div class="card" id="project-roadmap-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">연간 과제 · 프로젝트 로드맵 (Gantt)</h2>
+              <p class="card-subtitle">주차 칸을 클릭해 막대를 켜고 끄세요. <strong>범위 칠하기</strong>(또는 Shift+클릭)로 시작~종료 주차를 연속 채울 수 있습니다.</p>
+            </div>
+            <div class="inline-flex-row" style="gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" id="btn-gantt-prev-year" aria-label="이전 연도">‹</button>
+              <strong id="gantt-year-label" style="font-size:0.95rem; color:var(--navy); min-width:52px; text-align:center; font-variant-numeric:tabular-nums;"></strong>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-gantt-next-year" aria-label="다음 연도">›</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-gantt-range-mode" title="시작 주와 종료 주를 차례로 눌러 연속 막대를 채웁니다">범위 칠하기</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-add-project">+ 과제 추가</button>
+            </div>
+          </div>
+          <div class="filter-row" id="gantt-cat-filters" style="margin-top:0; margin-bottom:12px;"></div>
+          <div class="gantt-scroll" id="gantt-container"></div>
+        </div>
         <div class="card" id="monthly-stars-card">
           <div class="card-header" style="margin-bottom:10px;">
             <div>
@@ -2886,8 +3057,8 @@
   <nav class="mobile-nav" aria-label="하단 탭 메뉴">
     <button class="mobile-nav-btn active" data-tab="daily"><span class="tab-ico">📋</span><span>일간</span></button>
     <button class="mobile-nav-btn" data-tab="weekly"><span class="tab-ico">🧭</span><span>주간</span></button>
-    <button class="mobile-nav-btn" data-tab="values"><span class="tab-ico">✦</span><span>가치·역할</span></button>
     <button class="mobile-nav-btn" data-tab="goals"><span class="tab-ico">◎</span><span>목표·검색</span></button>
+    <button class="mobile-nav-btn" data-tab="values"><span class="tab-ico">✦</span><span>가치·역할</span></button>
   </nav>
 
   <!-- ==================== MODALS ==================== -->
@@ -3046,18 +3217,55 @@
           <label class="field-label" for="goal-title">목표 제목</label>
           <input type="text" id="goal-title" class="input" placeholder="예: 상반기 학술 논문 초고 완성" required />
         </div>
+        <div class="form-group">
+          <label class="field-label" for="goal-desc">세부 내용 / 기준 (선택)</label>
+          <textarea id="goal-desc" class="textarea" style="min-height:68px;" placeholder="완료 기준, 주요 마일스톤, 메모"></textarea>
+        </div>
         <div class="form-row-2">
           <div class="form-group">
             <label class="field-label" for="goal-period">구분</label>
             <select id="goal-period" class="select">
-              <option value="monthly">월간 목표</option>
               <option value="yearly">연간 목표</option>
+              <option value="monthly">월간 목표</option>
             </select>
           </div>
+          <div class="form-group">
+            <label class="field-label" for="goal-category">카테고리</label>
+            <select id="goal-category" class="select"></select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="field-label" for="goal-year">연도</label>
+            <input type="number" id="goal-year" class="input" min="2020" max="2040" value="2026" />
+          </div>
+          <div class="form-group" id="goal-month-group">
+            <label class="field-label" for="goal-month">월 (월간 목표)</label>
+            <select id="goal-month" class="select">
+              <option value="1">1월</option><option value="2">2월</option><option value="3">3월</option>
+              <option value="4">4월</option><option value="5">5월</option><option value="6">6월</option>
+              <option value="7">7월</option><option value="8">8월</option><option value="9">9월</option>
+              <option value="10">10월</option><option value="11">11월</option><option value="12">12월</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
           <div class="form-group">
             <label class="field-label" for="goal-role">연결 역할</label>
             <select id="goal-role" class="select"></select>
           </div>
+          <div class="form-group">
+            <label class="field-label" for="goal-status">상태</label>
+            <select id="goal-status" class="select">
+              <option value="in_progress">◐ 진행중</option>
+              <option value="done">✓ 완료</option>
+              <option value="paused">‖ 보류</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="goal-project">연결 로드맵 과제 (선택)</label>
+          <select id="goal-project" class="select"></select>
         </div>
         <div class="form-group">
           <label class="field-label" for="goal-progress">진행률 (<span id="goal-progress-val">0</span>%)</label>
@@ -3320,6 +3528,50 @@
     </div>
   </div>
 
+  <!-- Project Roadmap Task Modal -->
+  <div class="modal-backdrop" id="modal-project">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-project-title">
+      <div class="modal-head">
+        <h3 class="modal-title" id="modal-project-title">로드맵 과제 추가</h3>
+        <button class="task-icon-btn" data-close="modal-project" aria-label="닫기">✕</button>
+      </div>
+      <form id="form-project">
+        <input type="hidden" id="proj-id" />
+        <div class="form-group">
+          <label class="field-label" for="proj-title">과제 제목</label>
+          <input type="text" id="proj-title" class="input" placeholder="예: B787 CBTA 시범과정 설계" required />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="proj-desc">주요 내용</label>
+          <textarea id="proj-desc" class="textarea" style="min-height:68px;" placeholder="핵심 산출물, 범위, 메모"></textarea>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="field-label" for="proj-cat">카테고리</label>
+            <select id="proj-cat" class="select"></select>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="proj-status">상태</label>
+            <select id="proj-status" class="select">
+              <option value="in_progress">◐ 진행중</option>
+              <option value="planned">☐ 계획</option>
+              <option value="done">✓ 완료</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="proj-progress">진행률 (<span id="proj-progress-val">0</span>%)</label>
+          <input type="range" id="proj-progress" class="range-input" min="0" max="100" step="5" value="0" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" id="btn-delete-project" style="margin-right:auto; display:none;">삭제</button>
+          <button type="button" class="btn btn-outline" data-close="modal-project">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
 
   <script>
@@ -3346,6 +3598,10 @@
       let searchStatusFilter = 'all';
       let searchCatFilter = 'all';
       let goalPeriodFilter = 'all';
+      let ganttYear = new Date().getFullYear();
+      let ganttCatFilter = 'all';
+      let ganttRangeMode = false;
+      let ganttRangeStart = null;
       let movingBlockId = null;
 
       // ---------- Utility helpers ----------
@@ -3614,6 +3870,13 @@
               ]
             }
           },
+          projects: [
+            { id: 'proj_p1', title: '연간 24권 독서 & 메모', desc: '월 2권 완독·요약 카드', category: 'p', status: 'in_progress', progress: 45, weeks: { [new Date().getFullYear() + '-1-1']: true, [new Date().getFullYear() + '-1-2']: true, [new Date().getFullYear() + '-1-3']: true, [new Date().getFullYear() + '-1-4']: true, [new Date().getFullYear() + '-2-1']: true, [new Date().getFullYear() + '-2-2']: true, [new Date().getFullYear() + '-2-3']: true, [new Date().getFullYear() + '-2-4']: true, [new Date().getFullYear() + '-12-1']: true, [new Date().getFullYear() + '-12-2']: true, [new Date().getFullYear() + '-12-3']: true, [new Date().getFullYear() + '-12-4']: true }, updatedAt: Date.now() },
+            { id: 'proj_p2', title: '하프마라톤 러닝 루틴', desc: '주 3회 5~10km 빌드업', category: 'p', status: 'in_progress', progress: 50, weeks: { [new Date().getFullYear() + '-3-1']: true, [new Date().getFullYear() + '-3-2']: true, [new Date().getFullYear() + '-3-3']: true, [new Date().getFullYear() + '-3-4']: true, [new Date().getFullYear() + '-4-1']: true, [new Date().getFullYear() + '-4-2']: true, [new Date().getFullYear() + '-10-1']: true, [new Date().getFullYear() + '-10-2']: true, [new Date().getFullYear() + '-10-3']: true }, updatedAt: Date.now() },
+            { id: 'proj_f1', title: '가족 계절 여행 계획', desc: '상·하반기 각 1회 여행', category: 'f', status: 'planned', progress: 25, weeks: { [new Date().getFullYear() + '-5-1']: true, [new Date().getFullYear() + '-5-2']: true, [new Date().getFullYear() + '-8-1']: true, [new Date().getFullYear() + '-8-2']: true, [new Date().getFullYear() + '-8-3']: true }, updatedAt: Date.now() },
+            { id: 'proj_o1', title: 'T/F CBTA 연구·보고서', desc: '문헌 고찰·모델링·초안', category: 'o', status: 'in_progress', progress: 65, weeks: { [new Date().getFullYear() + '-1-1']: true, [new Date().getFullYear() + '-1-2']: true, [new Date().getFullYear() + '-1-3']: true, [new Date().getFullYear() + '-1-4']: true, [new Date().getFullYear() + '-2-1']: true, [new Date().getFullYear() + '-2-2']: true, [new Date().getFullYear() + '-3-1']: true, [new Date().getFullYear() + '-3-2']: true, [new Date().getFullYear() + '-11-3']: true, [new Date().getFullYear() + '-11-4']: true, [new Date().getFullYear() + '-12-1']: true, [new Date().getFullYear() + '-12-2']: true, [new Date().getFullYear() + '-12-3']: true, [new Date().getFullYear() + '-12-4']: true }, updatedAt: Date.now() },
+            { id: 'proj_o2', title: 'B787 훈련 디브리핑 체계', desc: '사례 중심 가이드라인 정립', category: 'o', status: 'in_progress', progress: 40, weeks: { [new Date().getFullYear() + '-6-1']: true, [new Date().getFullYear() + '-6-2']: true, [new Date().getFullYear() + '-6-3']: true, [new Date().getFullYear() + '-6-4']: true, [new Date().getFullYear() + '-7-1']: true, [new Date().getFullYear() + '-7-2']: true }, updatedAt: Date.now() }
+          ],
           goals: [
             { id: uid('g'), title: 'T/F 중간 보고 초안 완성', period: 'monthly', roleId: 'role_tf', progress: 65 },
             { id: uid('g'), title: '월간 누적 러닝 60km 달성', period: 'monthly', roleId: 'role_health', progress: 45 },
@@ -3666,10 +3929,11 @@
           roles: Array.isArray(parsed.roles) && parsed.roles.length ? parsed.roles : base.roles,
           days: (parsed.days && typeof parsed.days === 'object') ? parsed.days : {},
           weeks: (parsed.weeks && typeof parsed.weeks === 'object') ? parsed.weeks : {},
+          projects: Array.isArray(parsed.projects) ? parsed.projects : base.projects,
           goals: Array.isArray(parsed.goals) ? parsed.goals : base.goals,
           customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : [],
           hiddenGcalIds: Array.isArray(parsed.hiddenGcalIds) ? parsed.hiddenGcalIds : [],
-          tombstones: (parsed.tombstones && typeof parsed.tombstones === 'object') ? parsed.tombstones : { tasks: {}, blocks: {}, todos: {}, rocks: {}, goals: {} },
+          tombstones: (parsed.tombstones && typeof parsed.tombstones === 'object') ? parsed.tombstones : { tasks: {}, blocks: {}, todos: {}, rocks: {}, goals: {}, projects: {} },
           updatedAt: Number(parsed.updatedAt) || Date.now()
         };
         return merged;
@@ -4187,7 +4451,7 @@
         try {
           const lTomb = ensureTombstones();
           const rTomb = (remote.tombstones && typeof remote.tombstones === 'object') ? remote.tombstones : {};
-          ['tasks', 'blocks', 'todos', 'rocks', 'goals'].forEach(bucket => {
+          ['tasks', 'blocks', 'todos', 'rocks', 'goals', 'projects'].forEach(bucket => {
             const rb = rTomb[bucket] || {};
             for (const [id, ts] of Object.entries(rb)) {
               lTomb[bucket][id] = Math.max(Number(lTomb[bucket][id] || 0), Number(ts || 0));
@@ -4227,6 +4491,9 @@
           }
           if (Array.isArray(remote.goals)) {
             state.goals = mergeByTimestampAndTombstone(state.goals, remote.goals, lTomb.goals);
+          }
+          if (Array.isArray(remote.projects)) {
+            state.projects = mergeByTimestampAndTombstone(state.projects, remote.projects, lTomb.projects);
           }
           // Preserve currently focused input's live text
           if (focusedId && focusedVal !== null) {
@@ -4275,7 +4542,7 @@
         if (!state.tombstones || typeof state.tombstones !== 'object') {
           state.tombstones = { tasks: {}, blocks: {}, todos: {}, rocks: {}, goals: {} };
         }
-        ['tasks', 'blocks', 'todos', 'rocks', 'goals'].forEach(k => {
+        ['tasks', 'blocks', 'todos', 'rocks', 'goals', 'projects'].forEach(k => {
           if (!state.tombstones[k] || typeof state.tombstones[k] !== 'object') state.tombstones[k] = {};
         });
         return state.tombstones;
@@ -5236,7 +5503,159 @@
         `).join('');
       }
 
+      function getMonthWeekCounts(year) {
+        // Actual week count (4 or 5 weeks) per calendar month
+        const counts = [];
+        for (let m = 1; m <= 12; m++) {
+          const daysInMonth = new Date(year, m, 0).getDate();
+          const firstDow = new Date(year, m - 1, 1).getDay();
+          const wCount = Math.min(5, Math.max(4, Math.ceil((daysInMonth + firstDow) / 7)));
+          counts.push({ month: m, weeks: wCount });
+        }
+        return counts;
+      }
+
+      function getCurrentMonthWeekKey() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = now.getMonth() + 1;
+        const d = now.getDate();
+        const firstDow = new Date(y, m - 1, 1).getDay();
+        const w = Math.min(5, Math.ceil((d + firstDow) / 7));
+        return `${y}-${m}-${w}`;
+      }
+
+      function renderGanttRoadmap() {
+        const yearLbl = document.getElementById('gantt-year-label');
+        const filterEl = document.getElementById('gantt-cat-filters');
+        const container = document.getElementById('gantt-container');
+        if (!yearLbl || !filterEl || !container) return;
+
+        yearLbl.textContent = ganttYear + '년';
+        const rangeBtn = document.getElementById('btn-gantt-range-mode');
+        if (rangeBtn) {
+          rangeBtn.classList.toggle('btn-primary', ganttRangeMode);
+          rangeBtn.classList.toggle('btn-outline', !ganttRangeMode);
+          rangeBtn.textContent = ganttRangeMode ? (ganttRangeStart ? '종료 주 클릭…' : '시작 주 클릭…') : '범위 칠하기';
+        }
+
+        const allCats = getAllWeekCategories();
+        filterEl.innerHTML = [
+          `<button class="filter-chip ${ganttCatFilter === 'all' ? 'active' : ''}" data-gantt-cat="all">전체</button>`,
+          ...allCats.map(c => `<button class="filter-chip ${ganttCatFilter === c.code ? 'active' : ''}" data-gantt-cat="${escapeHtml(c.code)}">${escapeHtml(c.label)}</button>`)
+        ].join('');
+
+        const monthMeta = getMonthWeekCounts(ganttYear);
+        const flatWeeks = [];
+        for (const mm of monthMeta) {
+          for (let w = 1; w <= mm.weeks; w++) {
+            flatWeeks.push({ month: mm.month, week: w, key: `${ganttYear}-${mm.month}-${w}` });
+          }
+        }
+        const curWeekKey = getCurrentMonthWeekKey();
+
+        // Header Rows
+        const row1 = `<th class="gantt-th-month gantt-sticky-col1" rowspan="2">제목</th><th class="gantt-th-month gantt-sticky-col2" rowspan="2">주요 내용</th>` +
+          monthMeta.map(mm => `<th class="gantt-th-month" colspan="${mm.weeks}">${mm.month}월</th>`).join('');
+        const row2 = flatWeeks.map(fw => `<th class="gantt-th-week ${fw.key === curWeekKey ? 'is-current-week' : ''}" title="${ganttYear}년 ${fw.month}월 ${fw.week}주">${fw.week}주</th>`).join('');
+
+        const projects = Array.isArray(state.projects) ? state.projects : [];
+        const catsToShow = ganttCatFilter === 'all' ? allCats : allCats.filter(c => c.code === ganttCatFilter);
+
+        let bodyHtml = '';
+        let totalRendered = 0;
+        for (const cat of catsToShow) {
+          const items = projects.filter(p => (p.category === cat.code || normWeekCat(p.category) === cat.code && (cat.code === 'p' || cat.code === 'f' || cat.code === 'o')));
+          if (ganttCatFilter !== 'all' && items.length === 0) continue;
+          if (items.length === 0 && ganttCatFilter === 'all') continue;
+
+          bodyHtml += `
+            <tr class="gantt-group-row">
+              <td colspan="${flatWeeks.length + 2}" style="background:${escapeHtml(cat.bg)}; color:${escapeHtml(cat.color)};">
+                <span class="gantt-group-sticky">${escapeHtml(cat.label)} (${items.length})</span>
+              </td>
+            </tr>
+          `;
+
+          for (const proj of items) {
+            totalRendered++;
+            const wMap = proj.weeks || {};
+            const cellsHtml = flatWeeks.map((fw, idx) => {
+              const active = !!wMap[fw.key];
+              const prevActive = idx > 0 && !!wMap[flatWeeks[idx - 1].key];
+              const nextActive = idx < flatWeeks.length - 1 && !!wMap[flatWeeks[idx + 1].key];
+              let barCls = '';
+              if (active) {
+                if (!prevActive && !nextActive) barCls = 'gantt-bar-single';
+                else if (!prevActive && nextActive) barCls = 'gantt-bar-start';
+                else if (prevActive && nextActive) barCls = 'gantt-bar-mid';
+                else barCls = 'gantt-bar-end';
+              }
+              const isRangeStart = ganttRangeStart && ganttRangeStart.projId === proj.id && ganttRangeStart.idx === idx;
+              return `
+                <td class="gantt-cell ${fw.key === curWeekKey ? 'is-current-week' : ''} ${isRangeStart ? 'is-range-start' : ''}"
+                    data-gantt-proj="${escapeHtml(proj.id)}" data-gantt-idx="${idx}" data-gantt-key="${escapeHtml(fw.key)}"
+                    title="${escapeHtml(proj.title)} · ${fw.month}월 ${fw.week}주 ${active ? '(활성)' : '(비어 있음)'}">
+                  ${active ? `<span class="gantt-bar-seg ${barCls}" style="background:${escapeHtml(cat.color)};"></span>` : ''}
+                </td>
+              `;
+            }).join('');
+
+            const stLbl = proj.status === 'done' ? '완료' : proj.status === 'planned' ? '계획' : '진행';
+            bodyHtml += `
+              <tr>
+                <td class="gantt-sticky-col1">
+                  <div class="gantt-task-title" data-edit-proj="${escapeHtml(proj.id)}">${escapeHtml(proj.title)}</div>
+                  <div class="gantt-task-meta"><span>${stLbl}</span><span>·</span><span>${proj.progress || 0}%</span></div>
+                </td>
+                <td class="gantt-sticky-col2">
+                  <div class="gantt-task-desc">${escapeHtml(proj.desc || '—')}</div>
+                </td>
+                ${cellsHtml}
+              </tr>
+            `;
+          }
+        }
+
+        if (totalRendered === 0) {
+          bodyHtml = `<tr><td colspan="${flatWeeks.length + 2}" style="padding:26px; color:var(--text-muted);">등록된 로드맵 과제가 없습니다. 우측 상단 <strong>+ 과제 추가</strong>를 눌러 시작해 보세요.</td></tr>`;
+        }
+
+        container.innerHTML = `<table class="gantt-table"><thead><tr>${row1}</tr><tr>${row2}</tr></thead><tbody>${bodyHtml}</tbody></table>`;
+      }
+
+      function openProjectModal(projId) {
+        const catSel = document.getElementById('proj-cat');
+        catSel.innerHTML = getAllWeekCategories().map(c => `<option value="${escapeHtml(c.code)}">${escapeHtml(c.label)}</option>`).join('');
+        const delBtn = document.getElementById('btn-delete-project');
+        if (projId) {
+          const p = (state.projects || []).find(x => x.id === projId);
+          if (!p) return;
+          document.getElementById('modal-project-title').textContent = '로드맵 과제 수정';
+          document.getElementById('proj-id').value = p.id;
+          document.getElementById('proj-title').value = p.title;
+          document.getElementById('proj-desc').value = p.desc || '';
+          catSel.value = p.category || 'o';
+          document.getElementById('proj-status').value = p.status || 'in_progress';
+          document.getElementById('proj-progress').value = String(p.progress || 0);
+          document.getElementById('proj-progress-val').textContent = String(p.progress || 0);
+          delBtn.style.display = 'inline-flex';
+        } else {
+          document.getElementById('modal-project-title').textContent = '로드맵 과제 추가';
+          document.getElementById('proj-id').value = '';
+          document.getElementById('proj-title').value = '';
+          document.getElementById('proj-desc').value = '';
+          catSel.value = ganttCatFilter !== 'all' ? ganttCatFilter : 'o';
+          document.getElementById('proj-status').value = 'in_progress';
+          document.getElementById('proj-progress').value = '0';
+          document.getElementById('proj-progress-val').textContent = '0';
+          delBtn.style.display = 'none';
+        }
+        openModal('modal-project');
+      }
+
       function renderGoalsAndSearch() {
+        renderGanttRoadmap();
         renderMonthlyStars();
         renderSearchResults();
         renderGoals();
@@ -5379,15 +5798,23 @@
 
         list.innerHTML = filtered.map(g => {
           const role = getRoleById(g.roleId);
+          const catMeta = g.category ? getWeekCatMeta(g.category) : null;
+          const linkedProj = g.linkedProjectId ? (state.projects || []).find(p => p.id === g.linkedProjectId) : null;
+          const periodTxt = g.period === 'yearly' ? `${g.year || ganttYear}년 연간` : `${g.year || ganttYear}년 ${g.month || (new Date().getMonth()+1)}월`;
+          const stTxt = g.status === 'done' ? '✓ 완료' : g.status === 'paused' ? '‖ 보류' : '◐ 진행';
           return `
             <div class="goal-card">
               <div class="goal-head">
                 <div style="min-width:0;">
-                  <div class="inline-flex-row" style="gap:6px; margin-bottom:4px;">
-                    <span class="cat-pill" style="background:${g.period === 'yearly' ? '#E8EDF5' : '#EFF6FF'}; color:${g.period === 'yearly' ? '#1B2A4A' : '#1D4ED8'};">${g.period === 'yearly' ? '연간' : '월간'}</span>
-                    ${role ? `<span style="font-size:12px; font-weight:600; color:${escapeHtml(role.color)};">● ${escapeHtml(role.name)}</span>` : ''}
+                  <div class="goal-card-meta-badges">
+                    <span class="cat-pill" style="background:${g.period === 'yearly' ? '#EEF2F7' : '#EFF5FA'}; color:${g.period === 'yearly' ? '#1B2A4A' : '#2C5E8A'};">${periodTxt}</span>
+                    ${catMeta ? `<span class="cat-pill" style="background:${escapeHtml(catMeta.bg)}; color:${escapeHtml(catMeta.color)};">${escapeHtml(catMeta.short)}</span>` : ''}
+                    <span style="font-size:0.72rem; color:var(--text-muted);">${stTxt}</span>
+                    ${role ? `<span style="font-size:0.72rem; font-weight:600; color:${escapeHtml(role.color)};">● ${escapeHtml(role.name)}</span>` : ''}
                   </div>
-                  <div style="font-size:15px; font-weight:700; word-break:keep-all;">${escapeHtml(g.title)}</div>
+                  <div style="font-size:0.95rem; font-weight:700; word-break:keep-all;">${escapeHtml(g.title)}</div>
+                  ${g.desc ? `<div style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;">${escapeHtml(g.desc)}</div>` : ''}
+                  ${linkedProj ? `<div style="font-size:0.72rem; color:var(--navy); margin-top:4px; font-weight:600;">↳ 과제: ${escapeHtml(linkedProj.title)}</div>` : ''}
                 </div>
                 <div class="inline-flex-row" style="gap:2px; flex-shrink:0;">
                   <button class="task-icon-btn" data-action="edit-goal" data-id="${escapeHtml(g.id)}" title="수정">✎</button>
@@ -5869,20 +6296,33 @@
         });
 
         // Goals CRUD
-        function populateGoalRoles() {
-          const sel = document.getElementById('goal-role');
-          sel.innerHTML = `<option value="">미지정</option>` + state.roles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join('');
+        function populateGoalSelectors() {
+          document.getElementById('goal-role').innerHTML = `<option value="">미지정</option>` + state.roles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join('');
+          document.getElementById('goal-category').innerHTML = getAllWeekCategories().map(c => `<option value="${escapeHtml(c.code)}">${escapeHtml(c.label)}</option>`).join('');
+          document.getElementById('goal-project').innerHTML = `<option value="">연결 없음</option>` + (state.projects || []).map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.title)}</option>`).join('');
         }
+        function toggleGoalMonthVisibility() {
+          const isMonthly = document.getElementById('goal-period').value === 'monthly';
+          document.getElementById('goal-month-group').style.opacity = isMonthly ? '1' : '0.45';
+        }
+        document.getElementById('goal-period').addEventListener('change', toggleGoalMonthVisibility);
 
         document.getElementById('btn-add-goal').addEventListener('click', () => {
-          populateGoalRoles();
+          populateGoalSelectors();
           document.getElementById('modal-goal-title').textContent = '목표 추가';
           document.getElementById('goal-id').value = '';
           document.getElementById('goal-title').value = '';
-          document.getElementById('goal-period').value = 'monthly';
+          document.getElementById('goal-desc').value = '';
+          document.getElementById('goal-period').value = goalPeriodFilter === 'yearly' ? 'yearly' : 'monthly';
+          document.getElementById('goal-category').value = 'o';
+          document.getElementById('goal-year').value = String(ganttYear);
+          document.getElementById('goal-month').value = String(new Date().getMonth() + 1);
           document.getElementById('goal-role').value = state.roles[0]?.id || '';
+          document.getElementById('goal-status').value = 'in_progress';
+          document.getElementById('goal-project').value = '';
           document.getElementById('goal-progress').value = '0';
           document.getElementById('goal-progress-val').textContent = '0';
+          toggleGoalMonthVisibility();
           openModal('modal-goal');
         });
 
@@ -5894,16 +6334,24 @@
           e.preventDefault();
           const id = document.getElementById('goal-id').value;
           const title = document.getElementById('goal-title').value.trim();
+          const desc = document.getElementById('goal-desc').value.trim();
           const period = document.getElementById('goal-period').value;
+          const category = document.getElementById('goal-category').value;
+          const year = Number(document.getElementById('goal-year').value) || ganttYear;
+          const month = Number(document.getElementById('goal-month').value) || (new Date().getMonth() + 1);
           const roleId = document.getElementById('goal-role').value;
+          const status = document.getElementById('goal-status').value;
+          const linkedProjectId = document.getElementById('goal-project').value;
           const progress = Number(document.getElementById('goal-progress').value);
           if (!title) return;
           if (id) {
             const g = state.goals.find(x => x.id === id);
-            if (g) { g.title = title; g.period = period; g.roleId = roleId; g.progress = progress; }
+            if (g) {
+              Object.assign(g, { title, desc, period, category, year, month, roleId, status, linkedProjectId, progress, updatedAt: Date.now() });
+            }
             showToast('목표를 수정했습니다.');
           } else {
-            state.goals.push({ id: uid('g'), title, period, roleId, progress });
+            state.goals.push({ id: uid('g'), title, desc, period, category, year, month, roleId, status, linkedProjectId, progress, updatedAt: Date.now() });
             showToast('목표를 추가했습니다.');
           }
           saveState();
@@ -5939,14 +6387,21 @@
           const g = state.goals.find(x => x.id === btn.dataset.id);
           if (!g) return;
           if (btn.dataset.action === 'edit-goal') {
-            populateGoalRoles();
+            populateGoalSelectors();
             document.getElementById('modal-goal-title').textContent = '목표 수정';
             document.getElementById('goal-id').value = g.id;
             document.getElementById('goal-title').value = g.title;
+            document.getElementById('goal-desc').value = g.desc || '';
             document.getElementById('goal-period').value = g.period;
+            document.getElementById('goal-category').value = g.category || 'o';
+            document.getElementById('goal-year').value = String(g.year || ganttYear);
+            document.getElementById('goal-month').value = String(g.month || (new Date().getMonth() + 1));
             document.getElementById('goal-role').value = g.roleId || '';
+            document.getElementById('goal-status').value = g.status || 'in_progress';
+            document.getElementById('goal-project').value = g.linkedProjectId || '';
             document.getElementById('goal-progress').value = String(g.progress);
             document.getElementById('goal-progress-val').textContent = String(g.progress);
+            toggleGoalMonthVisibility();
             openModal('modal-goal');
           } else if (btn.dataset.action === 'delete-goal') {
             recordTombstone('goals', g.id);
@@ -6431,6 +6886,96 @@
           renderDaily();
           openBlockModal(copy.id);
           showToast('로컬 복사본을 만들었습니다.');
+        });
+
+        // Project Management Roadmap (Gantt) listeners
+        document.getElementById('btn-gantt-prev-year').addEventListener('click', () => { ganttYear--; ganttRangeStart = null; renderGanttRoadmap(); });
+        document.getElementById('btn-gantt-next-year').addEventListener('click', () => { ganttYear++; ganttRangeStart = null; renderGanttRoadmap(); });
+        document.getElementById('btn-gantt-range-mode').addEventListener('click', () => {
+          ganttRangeMode = !ganttRangeMode;
+          ganttRangeStart = null;
+          renderGanttRoadmap();
+          if (ganttRangeMode) showToast('같은 과제의 시작 주와 종료 주를 차례로 클릭하세요.');
+        });
+        document.getElementById('btn-add-project').addEventListener('click', () => openProjectModal(null));
+        document.getElementById('proj-progress').addEventListener('input', (e) => {
+          document.getElementById('proj-progress-val').textContent = e.target.value;
+        });
+        document.getElementById('gantt-cat-filters').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-gantt-cat]');
+          if (!btn) return;
+          ganttCatFilter = btn.dataset.ganttCat;
+          renderGanttRoadmap();
+        });
+        document.getElementById('gantt-container').addEventListener('click', (e) => {
+          const editEl = e.target.closest('[data-edit-proj]');
+          if (editEl) { openProjectModal(editEl.dataset.editProj); return; }
+          const cell = e.target.closest('[data-gantt-proj]');
+          if (!cell) return;
+          const projId = cell.dataset.ganttProj;
+          const idx = Number(cell.dataset.ganttIdx);
+          const key = cell.dataset.ganttKey;
+          const proj = (state.projects || []).find(p => p.id === projId);
+          if (!proj) return;
+          if (!proj.weeks) proj.weeks = {};
+
+          if (ganttRangeMode || e.shiftKey) {
+            if (!ganttRangeStart || ganttRangeStart.projId !== projId) {
+              ganttRangeStart = { projId, idx };
+              renderGanttRoadmap();
+              showToast('종료 주차를 클릭해 연속 막대를 채우세요.');
+              return;
+            }
+            const monthMeta = getMonthWeekCounts(ganttYear);
+            const flatKeys = [];
+            monthMeta.forEach(mm => { for (let w = 1; w <= mm.weeks; w++) flatKeys.push(`${ganttYear}-${mm.month}-${w}`); });
+            const sIdx = Math.min(ganttRangeStart.idx, idx);
+            const eIdx = Math.max(ganttRangeStart.idx, idx);
+            for (let k = sIdx; k <= eIdx; k++) proj.weeks[flatKeys[k]] = true;
+            proj.updatedAt = Date.now();
+            ganttRangeStart = null;
+            saveState();
+            renderGanttRoadmap();
+            showToast('연속 주차 막대를 채웠습니다.');
+          } else {
+            if (proj.weeks[key]) delete proj.weeks[key];
+            else proj.weeks[key] = true;
+            proj.updatedAt = Date.now();
+            saveState();
+            renderGanttRoadmap();
+          }
+        });
+        document.getElementById('form-project').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('proj-id').value;
+          const title = document.getElementById('proj-title').value.trim();
+          const desc = document.getElementById('proj-desc').value.trim();
+          const category = document.getElementById('proj-cat').value;
+          const status = document.getElementById('proj-status').value;
+          const progress = Number(document.getElementById('proj-progress').value);
+          if (!title) return;
+          if (!Array.isArray(state.projects)) state.projects = [];
+          if (id) {
+            const p = state.projects.find(x => x.id === id);
+            if (p) Object.assign(p, { title, desc, category, status, progress, updatedAt: Date.now() });
+            showToast('로드맵 과제를 수정했습니다.');
+          } else {
+            state.projects.push({ id: uid('proj'), title, desc, category, status, progress, weeks: {}, updatedAt: Date.now() });
+            showToast('로드맵 과제를 추가했습니다.');
+          }
+          saveState();
+          closeModal('modal-project');
+          renderGanttRoadmap();
+        });
+        document.getElementById('btn-delete-project').addEventListener('click', () => {
+          const id = document.getElementById('proj-id').value;
+          if (!id) return;
+          recordTombstone('projects', id);
+          state.projects = (state.projects || []).filter(p => p.id !== id);
+          saveState();
+          closeModal('modal-project');
+          renderGanttRoadmap();
+          showToast('로드맵 과제를 삭제했습니다.');
         });
 
         // Reset sample data
