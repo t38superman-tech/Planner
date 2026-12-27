@@ -2488,6 +2488,40 @@
     }
     .dur-btn:hover { background: var(--navy-soft); border-color: var(--navy); }
 
+  
+    /* ===== Auto-Connect & Cross-Device Sync Banner ===== */
+    .reconnect-banner {
+      max-width: 1200px;
+      margin: 12px auto 0;
+      padding: 0 16px;
+    }
+    @media (min-width: 768px) {
+      .reconnect-banner { padding: 0 20px; }
+    }
+    .reconnect-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 9px 14px;
+      border-radius: 11px;
+      background: #EFF5FA;
+      border: 1px solid #C7D9EA;
+      color: #1B2A4A;
+      font-size: 0.82rem;
+    }
+    .sync-meta-box {
+      background: #FAF9F6;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+
   </style>
 </head>
 <body>
@@ -2517,6 +2551,16 @@
       </div>
     </div>
   </header>
+
+  <div id="reconnect-banner" class="reconnect-banner" style="display:none;">
+    <div class="reconnect-bar">
+      <span>🔐 <strong>t38superman@gmail.com</strong> 자동 연동을 위해 다시 연결이 필요합니다. (오프라인·로컬 편집은 계속 가능합니다)</span>
+      <div class="inline-flex-row" style="gap:6px;">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-banner-reconnect" style="min-height:30px;">t38superman@gmail.com 재연결</button>
+        <button type="button" class="task-icon-btn" id="btn-banner-dismiss" aria-label="배너 닫기" style="min-width:28px; min-height:28px;">✕</button>
+      </div>
+    </div>
+  </div>
 
   <main class="app-main">
     <!-- ==================== DAILY VIEW ==================== -->
@@ -3071,6 +3115,15 @@
             <input type="checkbox" id="set-push-gcal" checked style="width:17px; height:17px; accent-color:var(--navy);" />
             <span>플래너 일정을 구글 캘린더(<strong>t38superman@gmail.com</strong>)에 자동 반영</span>
           </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin:0 0 8px; cursor:pointer; user-select:none;">
+            <input type="checkbox" id="set-auto-connect" checked style="width:17px; height:17px; accent-color:var(--navy);" />
+            <span>앱 열 때 자동 연동 (<strong>t38superman@gmail.com</strong>)</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin:0 0 10px; cursor:pointer; user-select:none;">
+            <input type="checkbox" id="set-bg-sync" checked style="width:17px; height:17px; accent-color:var(--navy);" />
+            <span>열려 있는 동안 주기적 백그라운드 동기화 (약 2.5분 간격)</span>
+          </label>
+          <div id="sync-last-time-info" class="sync-meta-box">마지막 동기화 시각: 없음 · 로컬 모드</div>
           <div class="inline-flex-row" style="gap:6px; margin-bottom:6px;">
             <button type="button" class="btn btn-primary btn-sm" id="btn-save-gsettings">설정 저장</button>
             <button type="button" class="btn btn-outline btn-sm" id="btn-google-signin">Google 로그인</button>
@@ -3277,6 +3330,8 @@
       const LEGACY_LS_KEY = 'franklin_planner_mvp_v1';
       const SETTINGS_KEY = 'fp_settings_v1';
       const GCAL_CACHE_PREFIX = 'fp_gcal_';
+      const GAUTH_META_KEY = 'fp_gauth_meta';
+      const GAUTH_TOKEN_KEY = 'fp_gauth_token_tmp';
       const DRIVE_FILE = 'franklin-planner-data.json';
       const OAUTH_SCOPES = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/drive.appdata';
       const PRIORITY_ORDER = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3'];
@@ -3578,7 +3633,9 @@
         flightKeywords: 'KE,OZ,FLT,비행,SIM,B787,B777,A350',
         reserveKeywords: 'RESERVE,RES,RSV,대기,고려',
         weeklyOnlyKeywords: 'RESERVE,RES,RSV,DO,ADO,AVL',
-        pushToGcal: true
+        pushToGcal: true,
+        autoConnect: true,
+        bgSync: true
       };
       let settings = loadSettings();
 
@@ -3612,6 +3669,7 @@
           goals: Array.isArray(parsed.goals) ? parsed.goals : base.goals,
           customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : [],
           hiddenGcalIds: Array.isArray(parsed.hiddenGcalIds) ? parsed.hiddenGcalIds : [],
+          tombstones: (parsed.tombstones && typeof parsed.tombstones === 'object') ? parsed.tombstones : { tasks: {}, blocks: {}, todos: {}, rocks: {}, goals: {} },
           updatedAt: Number(parsed.updatedAt) || Date.now()
         };
         return merged;
@@ -4127,24 +4185,28 @@
 
         isMergingRemote = true;
         try {
+          const lTomb = ensureTombstones();
+          const rTomb = (remote.tombstones && typeof remote.tombstones === 'object') ? remote.tombstones : {};
+          ['tasks', 'blocks', 'todos', 'rocks', 'goals'].forEach(bucket => {
+            const rb = rTomb[bucket] || {};
+            for (const [id, ts] of Object.entries(rb)) {
+              lTomb[bucket][id] = Math.max(Number(lTomb[bucket][id] || 0), Number(ts || 0));
+            }
+          });
+
           if (remote.days && typeof remote.days === 'object') {
             for (const [dStr, rDay] of Object.entries(remote.days)) {
               if (!state.days[dStr]) {
                 state.days[dStr] = rDay;
               } else {
                 const lDay = state.days[dStr];
-                // Merge tasks by id (remote adds missing tasks)
-                const taskMap = new Map((lDay.tasks || []).map(t => [t.id, t]));
-                for (const rt of (rDay.tasks || [])) {
-                  if (!taskMap.has(rt.id)) taskMap.set(rt.id, rt);
+                lDay.tasks = mergeByTimestampAndTombstone(lDay.tasks, rDay.tasks, lTomb.tasks);
+                lDay.blocks = mergeByTimestampAndTombstone(lDay.blocks, rDay.blocks, lTomb.blocks);
+                if (Number(rDay.updatedAt || 0) > Number(lDay.updatedAt || 0)) {
+                  if (rDay.notes) lDay.notes = { ...lDay.notes, ...rDay.notes };
+                  if (Array.isArray(rDay.top3)) lDay.top3 = rDay.top3;
+                  lDay.updatedAt = rDay.updatedAt;
                 }
-                lDay.tasks = Array.from(taskMap.values());
-                // Merge blocks by id
-                const blkMap = new Map((lDay.blocks || []).map(b => [b.id, b]));
-                for (const rb of (rDay.blocks || [])) {
-                  if (!blkMap.has(rb.id)) blkMap.set(rb.id, rb);
-                }
-                lDay.blocks = Array.from(blkMap.values());
               }
             }
           }
@@ -4154,25 +4216,17 @@
                 state.weeks[ws] = rWk;
               } else {
                 const lWk = ensureWeek(ws);
-                const todoMap = new Map((lWk.todos || []).map(t => [t.id, t]));
-                for (const rt of (rWk.todos || [])) {
-                  if (!todoMap.has(rt.id)) todoMap.set(rt.id, rt);
+                lWk.todos = mergeByTimestampAndTombstone(lWk.todos, rWk.todos, lTomb.todos);
+                lWk.rocks = mergeByTimestampAndTombstone(lWk.rocks, rWk.rocks, lTomb.rocks);
+                if (Number(rWk.updatedAt || 0) > Number(lWk.updatedAt || 0) && rWk.goals3) {
+                  lWk.goals3 = { ...lWk.goals3, ...rWk.goals3 };
+                  lWk.updatedAt = rWk.updatedAt;
                 }
-                lWk.todos = Array.from(todoMap.values());
-                const rockMap = new Map((lWk.rocks || []).map(r => [r.id, r]));
-                for (const rr of (rWk.rocks || [])) {
-                  if (!rockMap.has(rr.id)) rockMap.set(rr.id, rr);
-                }
-                lWk.rocks = Array.from(rockMap.values());
               }
             }
           }
           if (Array.isArray(remote.goals)) {
-            const gMap = new Map((state.goals || []).map(g => [g.id, g]));
-            for (const rg of remote.goals) {
-              if (!gMap.has(rg.id)) gMap.set(rg.id, rg);
-            }
-            state.goals = Array.from(gMap.values());
+            state.goals = mergeByTimestampAndTombstone(state.goals, remote.goals, lTomb.goals);
           }
           // Preserve currently focused input's live text
           if (focusedId && focusedVal !== null) {
@@ -4212,15 +4266,107 @@
         return await resp.json();
       }
 
-      async function driveUpload() {
-        if (!googleToken) return;
-        updateSyncUI('syncing', 'Drive 병합 및 저장 중...');
-        try {
-          // Step 1 (Bug 3 Fix): Always fetch remote & merge before uploading!
-          const remote = await driveDownload();
-          if (remote) mergeRemote(remote);
+      let lastSyncAt = 0;
+      let lastAutoPullAt = 0;
+      let syncInProgress = false;
+      let bgSyncTimer = null;
 
-          // Step 2: Strip settings strictly before upload
+      function ensureTombstones() {
+        if (!state.tombstones || typeof state.tombstones !== 'object') {
+          state.tombstones = { tasks: {}, blocks: {}, todos: {}, rocks: {}, goals: {} };
+        }
+        ['tasks', 'blocks', 'todos', 'rocks', 'goals'].forEach(k => {
+          if (!state.tombstones[k] || typeof state.tombstones[k] !== 'object') state.tombstones[k] = {};
+        });
+        return state.tombstones;
+      }
+
+      function recordTombstone(bucket, id) {
+        if (!id) return;
+        ensureTombstones()[bucket][id] = Date.now();
+      }
+
+      function loadAuthMeta() {
+        try {
+          const raw = localStorage.getItem(GAUTH_META_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return { email: PRIMARY_CAL_EMAIL, expiresAt: 0, connectedBefore: false, autoConnect: true };
+      }
+
+      function saveAuthMeta(meta) {
+        try {
+          localStorage.setItem(GAUTH_META_KEY, JSON.stringify({
+            email: PRIMARY_CAL_EMAIL,
+            expiresAt: Number(meta.expiresAt) || 0,
+            connectedBefore: !!meta.connectedBefore,
+            autoConnect: settings.autoConnect !== false
+          }));
+        } catch (e) {}
+      }
+
+      function saveShortLivedToken(token, expiresInSec) {
+        const expMs = Date.now() + (Math.max(60, Number(expiresInSec) || 3500) - 60) * 1000;
+        try {
+          sessionStorage.setItem(GAUTH_TOKEN_KEY, JSON.stringify({ token, expiresAt: expMs }));
+        } catch (e) {}
+        saveAuthMeta({ email: PRIMARY_CAL_EMAIL, expiresAt: expMs, connectedBefore: true, autoConnect: settings.autoConnect !== false });
+      }
+
+      function loadValidToken() {
+        try {
+          const raw = sessionStorage.getItem(GAUTH_TOKEN_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.token && Number(parsed.expiresAt) > Date.now()) {
+            return parsed.token;
+          }
+          sessionStorage.removeItem(GAUTH_TOKEN_KEY);
+        } catch (e) {}
+        return null;
+      }
+
+      function showReconnectBanner(show) {
+        const el = document.getElementById('reconnect-banner');
+        if (el) el.style.display = show ? 'block' : 'none';
+      }
+
+      function updateLastSyncMeta(statusText) {
+        const box = document.getElementById('sync-last-time-info');
+        if (!box) return;
+        const timeStr = lastSyncAt ? `${pad(new Date(lastSyncAt).getHours())}:${pad(new Date(lastSyncAt).getMinutes())}:${pad(new Date(lastSyncAt).getSeconds())}` : '없음';
+        box.textContent = `마지막 동기화 시각: ${timeStr} · ${statusText || (googleToken ? '기기 간 최신 변경사항 반영됨' : '로컬 모드')}`;
+      }
+
+      function mergeByTimestampAndTombstone(localArr, remoteArr, tombMap) {
+        const map = new Map();
+        const combined = [...(localArr || []), ...(remoteArr || [])];
+        for (const item of combined) {
+          if (!item || !item.id) continue;
+          const deadAt = Number(tombMap[item.id] || 0);
+          const itemTs = Number(item.updatedAt || 0);
+          if (deadAt && deadAt >= itemTs) continue;
+          const prev = map.get(item.id);
+          if (!prev || itemTs >= Number(prev.updatedAt || 0)) {
+            map.set(item.id, item);
+          }
+        }
+        return Array.from(map.values());
+      }
+
+      async function driveUpload(skipToast) {
+        if (!googleToken) return { changed: 0 };
+        updateSyncUI('syncing', 'Drive 병합 및 저장 중...');
+        let changedCount = 0;
+        try {
+          const remote = await driveDownload();
+          if (remote) {
+            const beforeJson = JSON.stringify(state.days) + JSON.stringify(state.weeks);
+            mergeRemote(remote);
+            const afterJson = JSON.stringify(state.days) + JSON.stringify(state.weeks);
+            if (beforeJson !== afterJson) changedCount++;
+          }
+
           const payload = { ...state };
           delete payload.settings;
           const bodyStr = JSON.stringify(payload);
@@ -4239,22 +4385,14 @@
             const boundary = '-------fp_boundary_9876';
             const metadata = { name: DRIVE_FILE, parents: ['appDataFolder'] };
             const multipart =
-              `--${boundary}
-Content-Type: application/json; charset=UTF-8
-
-${JSON.stringify(metadata)}
-` +
-              `--${boundary}
-Content-Type: application/json; charset=UTF-8
-
-${bodyStr}
-` +
-              `--${boundary}--`;
+              '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(metadata) + '\r\n' +
+              '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + bodyStr + '\r\n' +
+              '--' + boundary + '--';
             const resp = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
               method: 'POST',
               headers: {
                 Authorization: 'Bearer ' + googleToken,
-                'Content-Type': `multipart/related; boundary=${boundary}`
+                'Content-Type': 'multipart/related; boundary=' + boundary
               },
               body: multipart
             });
@@ -4262,41 +4400,129 @@ ${bodyStr}
             const created = await resp.json();
             driveFileId = created.id;
           }
-          const t = new Date();
-          updateSyncUI('connected', `Drive 동기화 완료 (${pad(t.getHours())}:${pad(t.getMinutes())})`);
+          lastSyncAt = Date.now();
+          const t = new Date(lastSyncAt);
+          const hhmm = `${pad(t.getHours())}:${pad(t.getMinutes())}`;
+          const msg = changedCount > 0 ? `다른 기기 변경사항 반영 완료 · ${hhmm}` : `Drive 동기화 완료 · ${hhmm}`;
+          updateSyncUI('connected', msg);
+          updateLastSyncMeta(msg);
+          if (!skipToast && changedCount > 0) showToast(msg);
+          return { changed: changedCount };
         } catch (err) {
           console.warn('driveUpload error:', err);
           updateSyncUI('connected', 'Drive 업로드 오류 (로컬에는 안전하게 저장됨)');
+          updateLastSyncMeta('업로드 오류 (로컬 저장됨)');
+          return { changed: 0, error: true };
         }
       }
 
-      function initGoogleSignIn() {
+      async function fullSyncCycle(opts) {
+        const manual = !!(opts && opts.manual);
+        if (!googleToken || syncInProgress) return;
+        const now = Date.now();
+        if (!manual && (now - lastAutoPullAt < 25000)) return;
+        lastAutoPullAt = now;
+        syncInProgress = true;
+        try {
+          const scrollY = window.scrollY;
+          const activeId = document.activeElement ? document.activeElement.id : null;
+          const driveRes = await driveUpload(!manual);
+          if (manual) gcalFetched.clear();
+          await loadMonthEvents(currentDate.slice(0, 7));
+          if (activeTab === 'daily') renderDaily();
+          else if (activeTab === 'weekly') renderWeekly();
+          else if (activeTab === 'goals') renderGoalsAndSearch();
+          if (activeId) {
+            const el = document.getElementById(activeId);
+            if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) el.focus();
+          }
+          window.scrollTo(0, scrollY);
+          if (manual && !driveRes.error) {
+            const t = new Date();
+            const hhmm = `${pad(t.getHours())}:${pad(t.getMinutes())}`;
+            showToast(driveRes.changed > 0 ? `다른 기기 변경사항 반영 완료 · ${hhmm}` : `동기화 완료 · 최신 상태 (${hhmm})`);
+          }
+        } finally {
+          syncInProgress = false;
+        }
+      }
+
+      function setupBgSyncTimer() {
+        if (bgSyncTimer) { clearInterval(bgSyncTimer); bgSyncTimer = null; }
+        if (settings.bgSync !== false) {
+          bgSyncTimer = setInterval(() => {
+            if (googleToken && document.visibilityState === 'visible' && navigator.onLine) {
+              fullSyncCycle({ manual: false });
+            }
+          }, 150000);
+        }
+      }
+
+      function initGoogleSignIn(silentOnly) {
         if (!settings.clientId || !settings.clientId.trim()) {
-          showToast('먼저 설정에서 OAuth Client ID를 입력하고 저장해 주세요.');
+          if (!silentOnly) showToast('먼저 설정에서 OAuth Client ID를 입력하고 저장해 주세요.');
           return;
         }
         if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-          showToast('Google 인증 스크립트를 불러오는 중입니다. 잠시 후 다시 시도하세요.');
+          if (!silentOnly) showToast('Google 인증 스크립트를 불러오는 중입니다. 잠시 후 다시 시도하세요.');
           return;
         }
         tokenClient = window.google.accounts.oauth2.initTokenClient({
           client_id: settings.clientId.trim(),
           scope: OAUTH_SCOPES,
+          hint: PRIMARY_CAL_EMAIL,
           callback: async (tokenResp) => {
             if (tokenResp && tokenResp.access_token) {
               googleToken = tokenResp.access_token;
+              saveShortLivedToken(googleToken, tokenResp.expires_in);
+              showReconnectBanner(false);
               updateSyncUI('connected', 'Google 연결됨 · 동기화 시작');
-              showToast('Google 계정에 연결되었습니다.');
+              if (!silentOnly) showToast('Google 계정(t38superman@gmail.com)에 연결되었습니다.');
               gcalFetched.clear();
-              await driveUpload();
-              await loadMonthEvents(currentDate.slice(0, 7));
-              renderDaily();
+              await fullSyncCycle({ manual: !silentOnly });
             } else {
-              showToast('Google 로그인에 실패했습니다.');
+              if (silentOnly) showReconnectBanner(true);
+              else showToast('Google 로그인에 실패했습니다.');
             }
+          },
+          error_callback: () => {
+            if (silentOnly) showReconnectBanner(true);
           }
         });
-        tokenClient.requestAccessToken({ prompt: '' });
+        try {
+          tokenClient.requestAccessToken({
+            prompt: silentOnly ? 'none' : '',
+            login_hint: PRIMARY_CAL_EMAIL
+          });
+        } catch (err) {
+          if (silentOnly) showReconnectBanner(true);
+        }
+      }
+
+      function attemptAutoConnectOnBoot() {
+        if (!settings.clientId || settings.autoConnect === false) return;
+        const cached = loadValidToken();
+        if (cached) {
+          googleToken = cached;
+          updateSyncUI('connected', '자동 연결됨 · 동기화 중');
+          showReconnectBanner(false);
+          fullSyncCycle({ manual: false });
+          return;
+        }
+        const meta = loadAuthMeta();
+        if (meta && meta.connectedBefore) {
+          let tries = 0;
+          const timer = setInterval(() => {
+            tries++;
+            if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+              clearInterval(timer);
+              initGoogleSignIn(true);
+            } else if (tries >= 12) {
+              clearInterval(timer);
+              showReconnectBanner(true);
+            }
+          }, 350);
+        }
       }
 
       function ensureDay(dateStr) {
@@ -5214,6 +5440,9 @@ ${bodyStr}
           document.getElementById('set-reserve-kw').value = settings.reserveKeywords || '';
           document.getElementById('set-weekly-only-kw').value = settings.weeklyOnlyKeywords || 'RESERVE,RES,RSV,DO,ADO,AVL';
           document.getElementById('set-push-gcal').checked = settings.pushToGcal !== false;
+          document.getElementById('set-auto-connect').checked = settings.autoConnect !== false;
+          document.getElementById('set-bg-sync').checked = settings.bgSync !== false;
+          updateLastSyncMeta();
           openModal('modal-settings');
         };
         document.getElementById('btn-open-settings').addEventListener('click', openSettingsFn);
@@ -5228,7 +5457,10 @@ ${bodyStr}
           settings.reserveKeywords = document.getElementById('set-reserve-kw').value.trim();
           settings.weeklyOnlyKeywords = document.getElementById('set-weekly-only-kw').value.trim() || 'RESERVE,RES,RSV,DO,ADO,AVL';
           settings.pushToGcal = document.getElementById('set-push-gcal').checked;
+          settings.autoConnect = document.getElementById('set-auto-connect').checked;
+          settings.bgSync = document.getElementById('set-bg-sync').checked;
           saveSettings();
+          setupBgSyncTimer();
           // Bug 4 Fix: Clear fp_gcal_* cache whenever flight/reserve keywords change
           if (prevFlightKw !== settings.flightKeywords || prevReserveKw !== settings.reserveKeywords) {
             clearGcalLocalCache();
@@ -5239,13 +5471,21 @@ ${bodyStr}
           showToast('Google 연동 설정을 로컬에 저장했습니다.');
         });
 
-        document.getElementById('btn-google-signin').addEventListener('click', initGoogleSignIn);
+        document.getElementById('btn-google-signin').addEventListener('click', () => initGoogleSignIn(false));
+        document.getElementById('btn-banner-reconnect').addEventListener('click', () => initGoogleSignIn(false));
+        document.getElementById('btn-banner-dismiss').addEventListener('click', () => showReconnectBanner(false));
         document.getElementById('btn-google-sync-now').addEventListener('click', async () => {
-          if (!googleToken) { showToast('먼저 Google 로그인을 진행해 주세요.'); return; }
-          gcalFetched.clear();
-          await driveUpload();
-          await loadMonthEvents(currentDate.slice(0, 7));
-          renderDaily();
+          if (!googleToken) { initGoogleSignIn(false); return; }
+          await fullSyncCycle({ manual: true });
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && googleToken) fullSyncCycle({ manual: false });
+        });
+        window.addEventListener('focus', () => {
+          if (googleToken) fullSyncCycle({ manual: false });
+        });
+        window.addEventListener('online', () => {
+          if (googleToken) fullSyncCycle({ manual: false });
         });
         document.getElementById('btn-bulk-push-gcal').addEventListener('click', bulkPushExistingBlocks);
         document.getElementById('btn-google-signout').addEventListener('click', () => {
@@ -5254,6 +5494,9 @@ ${bodyStr}
           }
           googleToken = null;
           driveFileId = null;
+          try { sessionStorage.removeItem(GAUTH_TOKEN_KEY); } catch (e) {}
+          saveAuthMeta({ email: PRIMARY_CAL_EMAIL, expiresAt: 0, connectedBefore: false, autoConnect: settings.autoConnect !== false });
+          showReconnectBanner(false);
           updateSyncUI('local', '로그아웃됨 (로컬 모드)');
           showToast('Google 로그아웃되었습니다.');
         });
@@ -5293,6 +5536,7 @@ ${bodyStr}
           document.getElementById(id).addEventListener('input', (e) => {
             const day = ensureDay(currentDate);
             day.notes[key] = e.target.value;
+            day.updatedAt = Date.now();
             saveState();
           });
         });
@@ -5306,7 +5550,7 @@ ${bodyStr}
           const priority = document.getElementById('task-priority-input').value;
           const category = document.getElementById('task-category-input').value;
           const day = ensureDay(currentDate);
-          day.tasks.push({ id: uid('t'), title, priority, category, status: 'todo', starred: false, createdAt: currentDate });
+          day.tasks.push({ id: uid('t'), title, priority, category, status: 'todo', starred: false, createdAt: currentDate, updatedAt: Date.now() });
           titleEl.value = '';
           saveState();
           renderDaily();
@@ -5340,6 +5584,7 @@ ${bodyStr}
             document.getElementById('edit-task-status').value = task.status;
             openModal('modal-task');
           } else if (action === 'delete-task') {
+            recordTombstone('tasks', id);
             day.tasks = day.tasks.filter(t => t.id !== id);
             saveState();
             renderDaily();
@@ -5363,6 +5608,7 @@ ${bodyStr}
             setTaskStatus(id, 'carried');
           } else {
             task.status = newStatus;
+            task.updatedAt = Date.now();
             saveState();
             renderDaily();
             showToast('할 일을 수정했습니다.');
@@ -5420,6 +5666,7 @@ ${bodyStr}
               blk.start = start;
               blk.end = end;
               blk.memo = memo;
+              blk.updatedAt = Date.now();
               savedBlk = blk;
             }
             showToast('일정을 수정했습니다.');
@@ -5442,6 +5689,7 @@ ${bodyStr}
           if (!id) return;
           const day = ensureDay(currentDate);
           const targetBlk = day.blocks.find(b => b.id === id);
+          recordTombstone('blocks', id);
           day.blocks = day.blocks.filter(b => b.id !== id);
           saveState();
           closeModal('modal-block');
@@ -5493,6 +5741,7 @@ ${bodyStr}
             saveState();
             renderWeekly();
           } else if (btn.dataset.action === 'delete-rock') {
+            recordTombstone('rocks', rock.id);
             week.rocks = week.rocks.filter(r => r.id !== rock.id);
             saveState();
             renderWeekly();
@@ -5700,6 +5949,7 @@ ${bodyStr}
             document.getElementById('goal-progress-val').textContent = String(g.progress);
             openModal('modal-goal');
           } else if (btn.dataset.action === 'delete-goal') {
+            recordTombstone('goals', g.id);
             state.goals = state.goals.filter(x => x.id !== g.id);
             saveState();
             renderGoalsAndSearch();
@@ -5827,6 +6077,7 @@ ${bodyStr}
           document.getElementById(id).addEventListener('input', (e) => {
             const wk = ensureWeek(currentWeekStart);
             wk.goals3[key] = e.target.value;
+            wk.updatedAt = Date.now();
             saveState();
           });
         });
@@ -5904,6 +6155,7 @@ ${bodyStr}
             openModal('modal-wt-edit');
           } else if (act === 'wt-delete') {
             askConfirm('주간 TO DO 삭제', `"${wt.title}" 항목과 일간에 연동된 표시를 함께 삭제할까요?`, () => {
+              recordTombstone('todos', wt.id);
               wk.todos = wk.todos.filter(x => x.id !== wt.id);
               // Clean any linked daily tasks referencing this weekly todo
               for (const day of Object.values(state.days || {})) {
@@ -6200,6 +6452,8 @@ ${bodyStr}
       currentWeekStart = getWeekStart(currentDate);
       bindEvents();
       switchTab('daily');
+      setupBgSyncTimer();
+      attemptAutoConnectOnBoot();
     })();
   </script>
 </body>
