@@ -2415,6 +2415,79 @@
       color: var(--navy);
     }
 
+  
+    /* ===== 5-Feature Upgrade Styles ===== */
+    .ptb-block.is-moving {
+      outline: 2.5px dashed #B7791F;
+      box-shadow: 0 0 0 4px rgba(183, 121, 31, 0.18);
+      z-index: 25 !important;
+      opacity: 0.92;
+    }
+    .ptb-canvas-col.is-move-target {
+      background-color: rgba(27, 42, 74, 0.04);
+      outline: 2px dashed rgba(27, 42, 74, 0.25);
+      outline-offset: -2px;
+    }
+    .move-hint-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: #FBF6EC;
+      border: 1px solid #E6CFA9;
+      color: #8C5E2F;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .block-move-btn {
+      float: right;
+      font-size: 11px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--navy);
+      border: 1px solid rgba(27, 42, 74, 0.14);
+      margin-left: 4px;
+      line-height: 1.2;
+    }
+    .block-move-btn:hover { background: #FFFFFF; }
+    .readonly-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #F1F5F9;
+      color: #475569;
+      border: 1px dashed #94A3B8;
+    }
+    .writable-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #EFF6F1;
+      color: #3D6B4B;
+      border: 1px solid #CFE0D4;
+    }
+    .dur-btn {
+      min-height: 30px;
+      padding: 0 9px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: #FAF9F6;
+      color: var(--navy);
+    }
+    .dur-btn:hover { background: var(--navy-soft); border-color: var(--navy); }
+
   </style>
 </head>
 <body>
@@ -2560,9 +2633,10 @@
             </div>
 
             <div class="reserve-note">
-              <strong>RESERVE 안내:</strong> 고려 근무(대기)는 참고 표시로만 보이며 다른 일정과 겹쳐도 충돌 경고를 띄우지 않습니다. 동일한 일반 일정(RESERVE 제외)이 겹칠 때만 중복 경고가 표시됩니다.
+              <strong>근무 필터 안내:</strong> <code>RESERVE</code>·<code>DO</code>·<code>ADO</code>·<code>AVL</code> 코드는 <strong>주간 나침반</strong>에만 참고용으로 표시되고, 일간 타임라인에서는 자동으로 숨겨져 실행 일정에 집중할 수 있습니다. (설정에서 키워드 편집 가능)
             </div>
 
+            <div id="move-hint-container"></div>
             <div id="daily-early-strip"></div>
             <div class="timeline" id="daily-timeline"></div>
           </div>
@@ -2613,6 +2687,7 @@
             <h2 class="card-title">주간 TO DO LIST</h2>
             <p class="card-subtitle">카테고리 배지를 눌러 변경하고, 요일(일~토)을 다중 선택하면 해당 일간 배너에 연동됩니다.</p>
           </div>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-add-custom-cat">+ 카테고리</button>
         </div>
         <form id="wt-add-form" class="inline-flex-row" style="margin-bottom:12px;">
           <select id="wt-category-input" class="select" style="width:auto; min-width:110px;" aria-label="주간 TO DO 카테고리">
@@ -2850,13 +2925,20 @@
         </div>
         <div class="form-row-2">
           <div class="form-group">
-            <label class="field-label" for="block-start">시작 시간</label>
-            <select id="block-start" class="select"></select>
+            <label class="field-label" for="block-start">시작 시간 (HH:MM)</label>
+            <input type="time" id="block-start" class="input" step="900" value="09:00" required />
           </div>
           <div class="form-group">
-            <label class="field-label" for="block-end">종료 시간</label>
-            <select id="block-end" class="select"></select>
+            <label class="field-label" for="block-end">종료 시간 (HH:MM)</label>
+            <input type="time" id="block-end" class="input" step="900" value="10:00" required />
           </div>
+        </div>
+        <div class="inline-flex-row" style="gap:6px; margin:-4px 0 12px;">
+          <span style="font-size:11.5px; color:var(--text-muted);">빠른 길이:</span>
+          <button type="button" class="dur-btn" data-dur-min="30">+30분</button>
+          <button type="button" class="dur-btn" data-dur-min="60">+1시간</button>
+          <button type="button" class="dur-btn" data-dur-min="120">+2시간</button>
+          <button type="button" class="dur-btn" data-dur-min="180">+3시간</button>
         </div>
         <div class="form-group">
           <label class="field-label" for="block-memo">메모 (선택)</label>
@@ -2981,6 +3063,10 @@
             <label class="field-label" for="set-reserve-kw" style="font-size:11.5px;">RESERVE 키워드 (충돌 제외)</label>
             <input type="text" id="set-reserve-kw" class="input" placeholder="RESERVE,RES,RSV,대기,고려" style="min-height:38px; font-size:13px;" />
           </div>
+          <div class="form-group" style="margin-bottom:8px;">
+            <label class="field-label" for="set-weekly-only-kw" style="font-size:11.5px;">주간 전용 근무 코드 (일간 숨김)</label>
+            <input type="text" id="set-weekly-only-kw" class="input" placeholder="RESERVE,RES,RSV,DO,ADO,AVL" style="min-height:38px; font-size:13px;" />
+          </div>
           <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin:8px 0 10px; cursor:pointer; user-select:none;">
             <input type="checkbox" id="set-push-gcal" checked style="width:17px; height:17px; accent-color:var(--navy);" />
             <span>플래너 일정을 구글 캘린더(<strong>t38superman@gmail.com</strong>)에 자동 반영</span>
@@ -3046,6 +3132,141 @@
     </div>
   </div>
 
+  <!-- Weekly TO DO Edit Modal -->
+  <div class="modal-backdrop" id="modal-wt-edit">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-wt-edit-title">
+      <div class="modal-head">
+        <h3 class="modal-title" id="modal-wt-edit-title">주간 TO DO 수정</h3>
+        <button class="task-icon-btn" data-close="modal-wt-edit" aria-label="닫기">✕</button>
+      </div>
+      <form id="form-wt-edit">
+        <input type="hidden" id="edit-wt-id" />
+        <div class="form-group">
+          <label class="field-label" for="edit-wt-title">할 일 내용</label>
+          <input type="text" id="edit-wt-title" class="input" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="field-label" for="edit-wt-cat">카테고리</label>
+            <select id="edit-wt-cat" class="select"></select>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="edit-wt-role">연결 역할 (선택)</label>
+            <select id="edit-wt-role" class="select"></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="edit-wt-status">현재 날짜 상태</label>
+          <select id="edit-wt-status" class="select">
+            <option value="todo">☐ 대기</option>
+            <option value="done">✓ 완료</option>
+            <option value="in_progress">◐ 진행</option>
+            <option value="carried">→ 연기/이월</option>
+            <option value="cancelled">✗ 취소</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="field-label">배정 요일 (일~토 다중 선택)</label>
+          <div class="dow-chips" id="edit-wt-dow-chips"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" id="btn-wt-modal-delete" style="margin-right:auto;">삭제</button>
+          <button type="button" class="btn btn-outline" data-close="modal-wt-edit">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Google Calendar Event Edit / Delete Modal -->
+  <div class="modal-backdrop" id="modal-gcal-event">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-gcal-title">
+      <div class="modal-head">
+        <div class="inline-flex-row" style="gap:8px;">
+          <h3 class="modal-title" id="modal-gcal-title">구글 캘린더 일정</h3>
+          <span id="gcal-modal-access-badge" class="writable-pill">쓰기 가능</span>
+        </div>
+        <button class="task-icon-btn" data-close="modal-gcal-event" aria-label="닫기">✕</button>
+      </div>
+      <form id="form-gcal-event">
+        <input type="hidden" id="gcal-ev-id" />
+        <input type="hidden" id="gcal-ev-cal-source" />
+        <input type="hidden" id="gcal-ev-readonly" />
+        <div class="form-group">
+          <label class="field-label" for="gcal-ev-title">일정 제목</label>
+          <input type="text" id="gcal-ev-title" class="input" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="field-label" for="gcal-ev-date">날짜</label>
+            <input type="date" id="gcal-ev-date" class="input" required />
+          </div>
+          <div class="form-group" style="display:flex; align-items:flex-end; padding-bottom:10px;">
+            <label style="display:flex; align-items:center; gap:7px; font-size:13px; cursor:pointer;">
+              <input type="checkbox" id="gcal-ev-allday" style="width:16px; height:16px; accent-color:var(--navy);" />
+              <span>종일 일정</span>
+            </label>
+          </div>
+        </div>
+        <div class="form-row-2" id="gcal-ev-time-row">
+          <div class="form-group">
+            <label class="field-label" for="gcal-ev-start">시작 시간</label>
+            <input type="time" id="gcal-ev-start" class="input" step="900" value="09:00" />
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="gcal-ev-end">종료 시간</label>
+            <input type="time" id="gcal-ev-end" class="input" step="900" value="10:00" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="gcal-ev-memo">설명 / 메모</label>
+          <textarea id="gcal-ev-memo" class="textarea" style="min-height:70px;"></textarea>
+        </div>
+        <div id="gcal-readonly-note" class="reserve-note" style="display:none; margin-bottom:10px;">
+          공유/읽기 전용 캘린더 일정은 원본을 직접 수정할 수 없습니다. <strong>이 기기에서 숨기기</strong> 또는 <strong>로컬 복사본으로 편집</strong>을 사용하세요.
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" id="btn-gcal-delete" style="margin-right:auto;">캘린더에서 삭제</button>
+          <button type="button" class="btn btn-outline" id="btn-gcal-hide" style="display:none; margin-right:auto;">이 기기에서 숨기기</button>
+          <button type="button" class="btn btn-outline" id="btn-gcal-copy-local" style="display:none;">로컬 복사본 편집</button>
+          <button type="button" class="btn btn-outline" data-close="modal-gcal-event">닫기</button>
+          <button type="submit" class="btn btn-primary" id="btn-gcal-save">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Category Modal (Weekly -> Daily Single Source of Truth) -->
+  <div class="modal-backdrop" id="modal-custom-cat">
+    <div class="modal" role="dialog" aria-modal="true" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 class="modal-title">새 카테고리 추가 (주간·일간 공용)</h3>
+        <button class="task-icon-btn" data-close="modal-custom-cat" aria-label="닫기">✕</button>
+      </div>
+      <form id="form-custom-cat">
+        <div class="form-group">
+          <label class="field-label" for="ccat-name">카테고리 이름</label>
+          <input type="text" id="ccat-name" class="input" placeholder="예: 대학원, 영어, 건강, 프로젝트" required />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="ccat-color">색상 테마</label>
+          <select id="ccat-color" class="select">
+            <option value="#2C5E8A|#EFF5FA">스틸 블루</option>
+            <option value="#3D6B4B|#EFF6F1">세이지 그린</option>
+            <option value="#8C5E2F|#F8F2EA">웜 브론즈</option>
+            <option value="#644985|#F4EFFA">뮤티드 플럼</option>
+            <option value="#A83832|#FBF1F0">뮤티드 크림슨</option>
+            <option value="#4A6580|#F1F5F8">슬레이트</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="modal-custom-cat">취소</button>
+          <button type="submit" class="btn btn-primary">추가</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
 
   <script>
@@ -3070,6 +3291,7 @@
       let searchStatusFilter = 'all';
       let searchCatFilter = 'all';
       let goalPeriodFilter = 'all';
+      let movingBlockId = null;
 
       // ---------- Utility helpers ----------
       function uid(prefix) {
@@ -3199,7 +3421,27 @@
       }
 
       function hourLabel(h) {
-        return pad(h) + ':00';
+        const whole = Math.floor(h);
+        const mins = Math.round((h - whole) * 60);
+        if (whole >= 24) return '24:00';
+        return pad(whole) + ':' + pad(mins);
+      }
+
+      function floatToTimeStr(h) {
+        const clamped = Math.min(23.75, Math.max(0, Number(h) || 0));
+        const whole = Math.floor(clamped);
+        const mins = Math.round((clamped - whole) * 60);
+        return pad(mins >= 60 ? whole + 1 : whole) + ':' + pad(mins >= 60 ? 0 : mins);
+      }
+
+      function timeStrToFloat(str) {
+        if (!str || !String(str).includes(':')) return 9;
+        const [hh, mm] = String(str).split(':').map(Number);
+        return (Number.isFinite(hh) ? hh : 9) + ((Number.isFinite(mm) ? mm : 0) / 60);
+      }
+
+      function snap15(h) {
+        return Math.round(h * 4) / 4;
       }
 
       function showToast(msg) {
@@ -3335,6 +3577,7 @@
         calendarIds: 't38superman@gmail.com,kimjongwook@koreanair.com',
         flightKeywords: 'KE,OZ,FLT,비행,SIM,B787,B777,A350',
         reserveKeywords: 'RESERVE,RES,RSV,대기,고려',
+        weeklyOnlyKeywords: 'RESERVE,RES,RSV,DO,ADO,AVL',
         pushToGcal: true
       };
       let settings = loadSettings();
@@ -3367,6 +3610,8 @@
           days: (parsed.days && typeof parsed.days === 'object') ? parsed.days : {},
           weeks: (parsed.weeks && typeof parsed.weeks === 'object') ? parsed.weeks : {},
           goals: Array.isArray(parsed.goals) ? parsed.goals : base.goals,
+          customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : [],
+          hiddenGcalIds: Array.isArray(parsed.hiddenGcalIds) ? parsed.hiddenGcalIds : [],
           updatedAt: Number(parsed.updatedAt) || Date.now()
         };
         return merged;
@@ -3435,6 +3680,64 @@
         return kws.some(k => text.includes(k));
       }
 
+      // Duty Filter: RESERVE, DO, ADO, AVL shown ONLY on Weekly Compass (hidden from Daily)
+      function isWeeklyOnlyDuty(summary) {
+        const text = String(summary || '').trim().toUpperCase();
+        if (!text) return false;
+        const kws = String(settings.weeklyOnlyKeywords || 'RESERVE,RES,RSV,DO,ADO,AVL')
+          .split(',').map(k => k.trim().toUpperCase()).filter(Boolean);
+        return kws.some(kw => {
+          const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const re = new RegExp('(?:^|[^A-Z])' + escaped + '(?:$|[^A-Z])');
+          return re.test(text);
+        });
+      }
+
+      // Single source of truth for Weekly & Daily categories (preserving p/f/o codes)
+      function getAllWeekCategories() {
+        const base = [
+          { code: 'p', label: '👤 개인', short: '개인', color: '#2C5E8A', bg: '#EFF5FA', cls: 'cat-cycle-personal', colCls: 'wg-col-personal' },
+          { code: 'f', label: '🏠 가족', short: '가족', color: '#3D6B4B', bg: '#EFF6F1', cls: 'cat-cycle-family', colCls: 'wg-col-family' },
+          { code: 'o', label: '🏢 조직', short: '조직', color: '#8C5E2F', bg: '#F8F2EA', cls: 'cat-cycle-org', colCls: 'wg-col-org' }
+        ];
+        const custom = (state.customCategories || []).map(c => ({
+          code: c.code,
+          label: c.label,
+          short: c.short || c.label,
+          color: c.color || '#4A6580',
+          bg: c.bg || '#F1F5F8',
+          cls: '',
+          colCls: ''
+        }));
+        return [...base, ...custom];
+      }
+
+      function getWeekCatMeta(code) {
+        const norm = (code === 'personal' ? 'p' : code === 'family' ? 'f' : code === 'org' ? 'o' : code);
+        return getAllWeekCategories().find(c => c.code === norm) || getAllWeekCategories()[0];
+      }
+
+      function syncCategoryDropdowns() {
+        const allWeek = getAllWeekCategories();
+        const wtSel = document.getElementById('wt-category-input');
+        if (wtSel) {
+          const cur = wtSel.value;
+          wtSel.innerHTML = allWeek.map(c => `<option value="${escapeHtml(c.code)}">${escapeHtml(c.label)}</option>`).join('');
+          if ([...wtSel.options].some(o => o.value === cur)) wtSel.value = cur;
+        }
+        // Sync custom categories into Daily task category dropdowns
+        const baseTaskCats = ['연구·T/F', '비행', '휴무', 'RESERVE', '운동', '개인'];
+        const customNames = (state.customCategories || []).map(c => c.short || c.label);
+        const merged = [...baseTaskCats, ...customNames.filter(n => !baseTaskCats.includes(n))];
+        ['task-category-input', 'edit-task-category'].forEach(selId => {
+          const el = document.getElementById(selId);
+          if (!el) return;
+          const cur = el.value;
+          el.innerHTML = merged.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+          if (merged.includes(cur)) el.value = cur;
+        });
+      }
+
       function clearGcalLocalCache() {
         try {
           const toRemove = [];
@@ -3477,6 +3780,7 @@
           while (cur < endExclusive && guard < 60) {
             segments.push({
               id: 'gcal_' + (rawEv.id || uid('e')) + '_' + cur,
+              rawGcalId: rawEv.id || '',
               date: cur,
               title: summary,
               memo: memo ? String(memo).slice(0, 80) : '',
@@ -3515,6 +3819,7 @@
             if (segEndH > segStartH) {
               segments.push({
                 id: 'gcal_' + (rawEv.id || uid('e')) + '_' + curDateStr,
+                rawGcalId: rawEv.id || '',
                 date: curDateStr,
                 title: summary,
                 memo: memo ? String(memo).slice(0, 80) : '',
@@ -3580,6 +3885,7 @@
           ...loadMonthCacheFromLS(ym)
         ];
         const pushedIds = collectExistingGcalEventIds();
+        const hiddenIds = new Set(state.hiddenGcalIds || []);
 
         // Filter out echo events pushed by Franklin Planner itself
         const candidates = [];
@@ -3588,7 +3894,7 @@
           if (ev.extendedProperties && ev.extendedProperties.private && ev.extendedProperties.private.fpSource === 'franklin-planner') {
             continue;
           }
-          if (ev.id && pushedIds.has(ev.id)) continue;
+          if (ev.id && (pushedIds.has(ev.id) || hiddenIds.has(ev.id))) continue;
           const evKey = (ev._calSource || '') + '|' + (ev.id || (ev.summary + (ev.start?.dateTime || ev.start?.date || '')));
           if (seenEvId.has(evKey)) continue;
           seenEvId.add(evKey);
@@ -4077,8 +4383,8 @@ ${bodyStr}
         const banner = document.getElementById('daily-weekly-goals-banner');
         if (!banner) return;
 
-        banner.innerHTML = WEEK_CATS.map(cat => {
-          const meta = WEEK_CAT_META[cat];
+        banner.innerHTML = getAllWeekCategories().map(catObj => { const cat = catObj.code;
+          const meta = catObj;
           const text = (wk.goals3[cat] || '').trim();
           const dayTodos = wk.todos.filter(wt => normWeekCat(wt.category) === cat && Array.isArray(wt.assignedDates) && wt.assignedDates.includes(dateStr));
           const todosHtml = dayTodos.length === 0 ? '' : `
@@ -4095,7 +4401,7 @@ ${bodyStr}
             </div>
           `;
           return `
-            <div class="wg-col ${meta.colCls}">
+            <div class="wg-col ${meta.colCls}" style="${!meta.colCls ? `background:${escapeHtml(meta.bg)}; border-color:${escapeHtml(meta.color)}33;` : ''}">
               <div class="wg-col-head" data-jump-weekly="${escapeHtml(ws)}" title="주간 나침반으로 이동">
                 <span>${meta.label}</span>
                 <span style="font-size:11px; opacity:0.65;">주간 →</span>
@@ -4197,6 +4503,7 @@ ${bodyStr}
           <div class="stat-box"><div class="stat-val" style="color:#D97706;">${carried}</div><div class="stat-lbl">연기/이월</div></div>
         `;
 
+        syncCategoryDropdowns();
         renderDailyWeeklyBanner(currentDate);
 
         // Top 3
@@ -4269,11 +4576,13 @@ ${bodyStr}
           loadMonthEvents(currentDate.slice(0, 7));
         }
 
-        // Merge local time-blocks + read-only Google Calendar segments (evaluated dynamically per Bug 4)
-        const gcalSegs = eventsForDate(currentDate);
+        // Merge local time-blocks + Google Calendar segments; HIDE weekly-only duties (RESERVE, DO, ADO, AVL) on Daily!
+        const gcalSegsAll = eventsForDate(currentDate);
+        const gcalSegs = gcalSegsAll.filter(e => !isWeeklyOnlyDuty(e.title) && e.category !== 'RESERVE');
         const allDayGcal = gcalSegs.filter(e => e.allDay);
         const earlyTimed = gcalSegs.filter(e => !e.allDay && e.start < 5);
-        const localEarly = day.blocks.filter(b => b.start < 5);
+        const localVisibleBlocks = day.blocks.filter(b => !isWeeklyOnlyDuty(b.title) && b.category !== 'RESERVE');
+        const localEarly = localVisibleBlocks.filter(b => b.start < 5);
 
         const earlyEl = document.getElementById('daily-early-strip');
         if (earlyEl) {
@@ -4289,7 +4598,7 @@ ${bodyStr}
                   const isFlt = ev.isFlightKw || isFlight(ev.title);
                   const cls = isRes ? 'is-reserve' : (isFlt ? 'is-flight' : '');
                   const timeTxt = ev.allDay ? '종일' : `${pad(Math.floor(ev.start))}:${pad(Math.round((ev.start % 1) * 60))}–${pad(Math.floor(ev.end))}:${pad(Math.round((ev.end % 1) * 60))}`;
-                  return `<div class="early-chip ${cls}"><span>${ev.isGcal ? '<span class="gcal-tag">GCAL</span>' : ''}${escapeHtml(ev.title)}</span><span style="font-size:11px; opacity:0.8;">${timeTxt}</span></div>`;
+                  return `<div class="early-chip ${cls}" style="cursor:pointer;" ${ev.isGcal ? `data-action="open-gcal-ev" data-raw-id="${escapeHtml(ev.rawGcalId || '')}" data-cal-src="${escapeHtml(ev._calSource || '')}" data-title="${escapeHtml(ev.title)}" data-date="${escapeHtml(currentDate)}" data-allday="${ev.allDay ? '1' : '0'}" data-start="${ev.start}" data-end="${ev.end}" data-memo="${escapeHtml(ev.memo || '')}"` : `data-action="edit-block" data-id="${escapeHtml(ev.id)}"`}><span>${ev.isGcal ? '<span class="gcal-tag">GCAL</span>' : ''}${escapeHtml(ev.title)}</span><span style="font-size:11px; opacity:0.8;">${timeTxt}</span></div>`;
                 }).join('')}
               </div>
             `;
@@ -4302,7 +4611,7 @@ ${bodyStr}
         const startHour = 5;
         const endHour = 24;
         const combinedBlocks = [
-          ...day.blocks,
+          ...localVisibleBlocks,
           ...gcalSegs.filter(e => !e.allDay)
         ];
         const visibleBlocks = combinedBlocks.filter(b => b.end > startHour && b.start < endHour);
@@ -4320,20 +4629,34 @@ ${bodyStr}
           const zIdx = blk.category === 'RESERVE' ? 1 : (3 + lane);
           const tooltip = `${blk.title} (${hourLabel(blk.start)}–${blk.end === 24 ? '24:00' : hourLabel(blk.end)})${blk.memo ? ' · ' + blk.memo : ''}`;
           return `
-            <div class="ptb-block blk-${escapeHtml(catClass(blk.category))} ${isDup ? 'is-duplicate' : ''} ${blk.isGcal ? 'is-gcal' : ''} ${blk.isFlightKw ? 'is-flight-kw' : ''}"
-                 ${blk.isGcal ? '' : `data-action="edit-block" data-id="${escapeHtml(blk.id)}"`}
+            <div class="ptb-block blk-${escapeHtml(catClass(blk.category))} ${isDup ? 'is-duplicate' : ''} ${blk.isGcal ? 'is-gcal' : ''} ${blk.isFlightKw ? 'is-flight-kw' : ''} ${movingBlockId === blk.id ? 'is-moving' : ''}"
+                 ${blk.isGcal
+                   ? `data-action="open-gcal-ev" data-raw-id="${escapeHtml(blk.rawGcalId || '')}" data-cal-src="${escapeHtml(blk._calSource || '')}" data-title="${escapeHtml(blk.title)}" data-date="${escapeHtml(currentDate)}" data-allday="0" data-start="${blk.start}" data-end="${blk.end}" data-memo="${escapeHtml(blk.memo || '')}"`
+                   : `draggable="true" data-action="edit-block" data-id="${escapeHtml(blk.id)}"`}
                  title="${escapeHtml(tooltip)}"
                  style="top:${topPx}px; height:${heightPx}px; left:calc(${leftPct}% + 3px); width:calc(${widthPct}% - 6px); z-index:${zIdx};">
-              <div class="ptb-title">${blk.isGcal ? '<span class="gcal-tag">GCAL</span>' : ''}${blk.category === 'RESERVE' ? '〔참고〕 ' : ''}${escapeHtml(blk.title)}</div>
+              ${!blk.isGcal ? `<button type="button" class="block-move-btn" data-action="start-move-block" data-id="${escapeHtml(blk.id)}" title="이동 (드래그 또는 탭 후 시간 칸 선택)">⇅</button>` : ''}
+              <div class="ptb-title">${blk.isGcal ? '<span class="gcal-tag">GCAL</span>' : ''}${escapeHtml(blk.title)}</div>
               ${heightPx >= 42 ? `<div class="ptb-sub">${hourLabel(blk.start)}–${blk.end === 24 ? '24:00' : hourLabel(blk.end)}${blk.memo ? ' · ' + escapeHtml(blk.memo) : ''}</div>` : ''}
             </div>
           `;
         }).join('');
 
+        const moveHintEl = document.getElementById('move-hint-container');
+        if (moveHintEl) {
+          if (movingBlockId) {
+            const mv = day.blocks.find(b => b.id === movingBlockId);
+            moveHintEl.innerHTML = mv ? `<div class="move-hint-banner"><span>⇅ <strong>${escapeHtml(mv.title)}</strong> 이동할 시간 칸을 탭하세요 (15분 단위 스냅)</span><button type="button" class="btn btn-outline btn-sm" id="btn-cancel-move" style="min-height:28px;">취소</button></div>` : '';
+            const cancelBtn = document.getElementById('btn-cancel-move');
+            if (cancelBtn) cancelBtn.addEventListener('click', () => { movingBlockId = null; renderDaily(); });
+          } else {
+            moveHintEl.innerHTML = '';
+          }
+        }
         timelineEl.innerHTML = `
           <div class="ptb-daily-wrap">
             <div class="ptb-hour-col">${ticksHtml}</div>
-            <div class="ptb-canvas-col" id="daily-ptb-canvas">${blocksHtml}</div>
+            <div class="ptb-canvas-col ${movingBlockId ? 'is-move-target' : ''}" id="daily-ptb-canvas">${blocksHtml}</div>
           </div>
         `;
       }
@@ -4369,17 +4692,6 @@ ${bodyStr}
       }
 
       function openBlockModal(blockId, defaultHour) {
-        const startSel = document.getElementById('block-start');
-        const endSel = document.getElementById('block-end');
-        if (startSel.options.length === 0) {
-          for (let h = 5; h <= 23; h++) {
-            startSel.insertAdjacentHTML('beforeend', `<option value="${h}">${hourLabel(h)}</option>`);
-          }
-          for (let h = 6; h <= 24; h++) {
-            endSel.insertAdjacentHTML('beforeend', `<option value="${h}">${h === 24 ? '24:00' : hourLabel(h)}</option>`);
-          }
-        }
-
         const delBtn = document.getElementById('btn-delete-block');
         if (blockId) {
           const day = ensureDay(currentDate);
@@ -4389,22 +4701,49 @@ ${bodyStr}
           document.getElementById('block-id').value = blk.id;
           document.getElementById('block-title').value = blk.title;
           document.getElementById('block-category').value = blk.category;
-          document.getElementById('block-start').value = String(blk.start);
-          document.getElementById('block-end').value = String(blk.end);
+          document.getElementById('block-start').value = floatToTimeStr(blk.start);
+          document.getElementById('block-end').value = floatToTimeStr(Math.min(23.75, blk.end));
           document.getElementById('block-memo').value = blk.memo || '';
           delBtn.style.display = 'inline-flex';
         } else {
-          const s = typeof defaultHour === 'number' ? defaultHour : 9;
+          const s = typeof defaultHour === 'number' ? snap15(defaultHour) : 9;
           document.getElementById('modal-block-title').textContent = '일정 추가';
           document.getElementById('block-id').value = '';
           document.getElementById('block-title').value = '';
           document.getElementById('block-category').value = '연구·T/F';
-          document.getElementById('block-start').value = String(s);
-          document.getElementById('block-end').value = String(Math.min(24, s + 1));
+          document.getElementById('block-start').value = floatToTimeStr(s);
+          document.getElementById('block-end').value = floatToTimeStr(Math.min(23.75, s + 1));
           document.getElementById('block-memo').value = '';
           delBtn.style.display = 'none';
         }
         openModal('modal-block');
+      }
+
+      function openGcalEventModal(ds) {
+        const isReadonly = String(ds.calSrc || '').toLowerCase().includes(SECONDARY_CAL_EMAIL.toLowerCase());
+        document.getElementById('gcal-ev-id').value = ds.rawId || '';
+        document.getElementById('gcal-ev-cal-source').value = ds.calSrc || '';
+        document.getElementById('gcal-ev-readonly').value = isReadonly ? '1' : '0';
+        document.getElementById('gcal-ev-title').value = ds.title || '';
+        document.getElementById('gcal-ev-date').value = ds.date || currentDate;
+        const isAll = ds.allday === '1';
+        document.getElementById('gcal-ev-allday').checked = isAll;
+        document.getElementById('gcal-ev-time-row').style.display = isAll ? 'none' : 'grid';
+        document.getElementById('gcal-ev-start').value = floatToTimeStr(Number(ds.start) || 9);
+        document.getElementById('gcal-ev-end').value = floatToTimeStr(Number(ds.end) || 10);
+        document.getElementById('gcal-ev-memo').value = ds.memo || '';
+
+        const badge = document.getElementById('gcal-modal-access-badge');
+        badge.className = isReadonly ? 'readonly-pill' : 'writable-pill';
+        badge.textContent = isReadonly ? '읽기 전용 (보조 캘린더)' : '쓰기 가능 (기본 캘린더)';
+        document.getElementById('gcal-readonly-note').style.display = isReadonly ? 'block' : 'none';
+        document.getElementById('btn-gcal-delete').style.display = isReadonly ? 'none' : 'inline-flex';
+        document.getElementById('btn-gcal-save').style.display = isReadonly ? 'none' : 'inline-flex';
+        document.getElementById('btn-gcal-hide').style.display = isReadonly ? 'inline-flex' : 'none';
+        document.getElementById('btn-gcal-copy-local').style.display = isReadonly ? 'inline-flex' : 'none';
+        document.getElementById('gcal-ev-title').readOnly = isReadonly;
+        document.getElementById('gcal-ev-memo').readOnly = isReadonly;
+        openModal('modal-gcal-event');
       }
 
       // ---------- Render: Weekly Compass ----------
@@ -4443,17 +4782,20 @@ ${bodyStr}
         }).join('');
 
         // 3. All-day row (RESERVE >= 8h, 휴무 >= 6h, or blocks spanning >= 10h)
-        const isAllDay = b => (b.category === 'RESERVE' && (b.end - b.start) >= 8) || (b.category === '휴무' && (b.end - b.start) >= 6) || (b.end - b.start) >= 12;
+        const isAllDay = b => b.allDay || isWeeklyOnlyDuty(b.title) || (b.category === 'RESERVE' && (b.end - b.start) >= 8) || (b.category === '휴무' && (b.end - b.start) >= 6) || (b.end - b.start) >= 12;
         const hasAnyAllDay = dates.some(dStr => {
           const day = state.days[dStr];
-          return day && Array.isArray(day.blocks) && day.blocks.some(isAllDay);
+          const localAd = (day && Array.isArray(day.blocks)) ? day.blocks : [];
+          return [...localAd, ...eventsForDate(dStr)].some(isAllDay);
         });
         const allDayRowHtml = hasAnyAllDay ? `
           <div class="wtl-row-grid">
             <div class="wtl-label-cell">종일·대기</div>
             ${dates.map(dStr => {
               const day = state.days[dStr];
-              const adBlocks = day && Array.isArray(day.blocks) ? day.blocks.filter(isAllDay) : [];
+              const localAd = (day && Array.isArray(day.blocks)) ? day.blocks : [];
+              const gcalAd = eventsForDate(dStr);
+              const adBlocks = [...localAd, ...gcalAd].filter(isAllDay);
               return `<div class="wtl-allday-cell">${adBlocks.map(b => {
                 const adCls = b.category === 'RESERVE' ? 'ad-reserve' : b.category === '휴무' ? 'ad-off' : b.category === '비행' ? 'ad-flight' : 'ad-other';
                 return `<div class="wtl-allday-chip ${adCls}" data-jump-daily="${escapeHtml(dStr)}" title="${escapeHtml(b.title)} (${hourLabel(b.start)}–${b.end === 24 ? '24:00' : hourLabel(b.end)})">${escapeHtml(b.title)}</div>`;
@@ -4503,6 +4845,7 @@ ${bodyStr}
       }
 
       function renderWeekly() {
+        syncCategoryDropdowns();
         document.getElementById('weekly-range-label').textContent = getWeekRangeLabel(currentWeekStart);
         const week = ensureWeek(currentWeekStart);
         const dates = getWeekDates(currentWeekStart);
@@ -4543,6 +4886,7 @@ ${bodyStr}
                 <div class="inline-flex-row" style="gap:6px; justify-content:flex-end;">
                   <div class="dow-chips">${chipsHtml}</div>
                   <button type="button" class="btn btn-outline btn-sm" style="min-width:34px; padding:0 8px;" data-action="wt-jump-first" data-id="${escapeHtml(wt.id)}" title="${firstDate ? firstDate + ' 일간으로 이동' : '배정된 날짜 없음'}">➜</button>
+                  <button type="button" class="task-icon-btn" data-action="wt-edit" data-id="${escapeHtml(wt.id)}" title="수정">✎</button>
                   <button type="button" class="task-icon-btn del" data-action="wt-delete" data-id="${escapeHtml(wt.id)}" title="삭제">🗑</button>
                 </div>
               </div>
@@ -4868,6 +5212,7 @@ ${bodyStr}
           document.getElementById('set-cal-ids').value = settings.calendarIds || `${PRIMARY_CAL_EMAIL},${SECONDARY_CAL_EMAIL}`;
           document.getElementById('set-flight-kw').value = settings.flightKeywords || '';
           document.getElementById('set-reserve-kw').value = settings.reserveKeywords || '';
+          document.getElementById('set-weekly-only-kw').value = settings.weeklyOnlyKeywords || 'RESERVE,RES,RSV,DO,ADO,AVL';
           document.getElementById('set-push-gcal').checked = settings.pushToGcal !== false;
           openModal('modal-settings');
         };
@@ -4881,6 +5226,7 @@ ${bodyStr}
           settings.calendarIds = document.getElementById('set-cal-ids').value.trim() || 'primary';
           settings.flightKeywords = document.getElementById('set-flight-kw').value.trim();
           settings.reserveKeywords = document.getElementById('set-reserve-kw').value.trim();
+          settings.weeklyOnlyKeywords = document.getElementById('set-weekly-only-kw').value.trim() || 'RESERVE,RES,RSV,DO,ADO,AVL';
           settings.pushToGcal = document.getElementById('set-push-gcal').checked;
           saveSettings();
           // Bug 4 Fix: Clear fp_gcal_* cache whenever flight/reserve keywords change
@@ -5054,8 +5400,8 @@ ${bodyStr}
           const id = document.getElementById('block-id').value;
           const title = document.getElementById('block-title').value.trim();
           const category = document.getElementById('block-category').value;
-          const start = Number(document.getElementById('block-start').value);
-          const end = Number(document.getElementById('block-end').value);
+          const start = timeStrToFloat(document.getElementById('block-start').value);
+          const end = timeStrToFloat(document.getElementById('block-end').value);
           const memo = document.getElementById('block-memo').value.trim();
 
           if (!title) return;
@@ -5537,11 +5883,38 @@ ${bodyStr}
             }
             currentDate = assigned[0];
             switchTab('daily');
+          } else if (act === 'wt-edit') {
+            document.getElementById('edit-wt-id').value = wt.id;
+            document.getElementById('edit-wt-title').value = wt.title;
+            const catSel = document.getElementById('edit-wt-cat');
+            catSel.innerHTML = getAllWeekCategories().map(c => `<option value="${escapeHtml(c.code)}">${escapeHtml(c.label)}</option>`).join('');
+            catSel.value = wt.category;
+            const roleSel = document.getElementById('edit-wt-role');
+            roleSel.innerHTML = `<option value="">미지정</option>` + state.roles.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join('');
+            roleSel.value = wt.roleId || '';
+            document.getElementById('edit-wt-status').value = (wt.statusByDate && wt.statusByDate[currentDate]) || 'todo';
+            const dowWrap = document.getElementById('edit-wt-dow-chips');
+            const wDates = getWeekDates(currentWeekStart);
+            const assigned = Array.isArray(wt.assignedDates) ? wt.assignedDates : [];
+            dowWrap.innerHTML = wDates.map((dStr, i) => {
+              const dt = parseDate(dStr);
+              const active = assigned.includes(dStr);
+              return `<button type="button" class="dow-chip ${active ? 'active' : ''}" data-edit-wt-date="${escapeHtml(dStr)}"><span>${DOW_KO[i]}</span><span style="font-size:10px;">${dt.getDate()}</span></button>`;
+            }).join('');
+            openModal('modal-wt-edit');
           } else if (act === 'wt-delete') {
-            wk.todos = wk.todos.filter(x => x.id !== wt.id);
-            saveState();
-            renderWeekly();
-            showToast('주간 TO DO를 삭제했습니다.');
+            askConfirm('주간 TO DO 삭제', `"${wt.title}" 항목과 일간에 연동된 표시를 함께 삭제할까요?`, () => {
+              wk.todos = wk.todos.filter(x => x.id !== wt.id);
+              // Clean any linked daily tasks referencing this weekly todo
+              for (const day of Object.values(state.days || {})) {
+                if (Array.isArray(day.tasks)) {
+                  day.tasks = day.tasks.filter(t => t.linkedWtId !== wt.id);
+                }
+              }
+              saveState();
+              renderWeekly();
+              showToast('주간 TO DO를 삭제했습니다.');
+            });
           }
         });
 
@@ -5564,7 +5937,251 @@ ${bodyStr}
           }
         });
 
-                // Reset sample data
+                // Duration quick-set buttons inside Block modal
+        document.querySelectorAll('[data-dur-min]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sVal = timeStrToFloat(document.getElementById('block-start').value);
+            const mins = Number(btn.dataset.durMin) || 60;
+            const eVal = Math.min(23.75, sVal + mins / 60);
+            document.getElementById('block-end').value = floatToTimeStr(eVal);
+          });
+        });
+
+        // Enhanced Daily timeline interactions: GCAL modal, Tap-to-move, PC Drag & Drop
+        const dailyTl = document.getElementById('daily-timeline');
+        dailyTl.addEventListener('click', (e) => {
+          const mvBtn = e.target.closest('[data-action="start-move-block"]');
+          if (mvBtn) {
+            e.stopPropagation();
+            const id = mvBtn.dataset.id;
+            movingBlockId = movingBlockId === id ? null : id;
+            renderDaily();
+            if (movingBlockId) showToast('이동할 시간 칸을 탭하세요 (15분 단위).');
+            return;
+          }
+          const gcalEl = e.target.closest('[data-action="open-gcal-ev"]');
+          if (gcalEl) {
+            e.stopPropagation();
+            openGcalEventModal(gcalEl.dataset);
+            return;
+          }
+          if (movingBlockId) {
+            const canvas = e.target.closest('#daily-ptb-canvas');
+            const tick = e.target.closest('[data-add-hour]');
+            let newStart = null;
+            if (canvas && !e.target.closest('.ptb-block')) {
+              const rect = canvas.getBoundingClientRect();
+              const offY = Math.max(0, e.clientY - rect.top);
+              newStart = snap15(5 + offY / 44);
+            } else if (tick) {
+              newStart = Number(tick.dataset.addHour);
+            }
+            if (newStart !== null) {
+              e.stopPropagation();
+              const day = ensureDay(currentDate);
+              const blk = day.blocks.find(b => b.id === movingBlockId);
+              if (blk) {
+                const dur = Math.max(0.25, blk.end - blk.start);
+                blk.start = Math.min(23.75 - Math.min(dur, 0.25), Math.max(5, newStart));
+                blk.end = Math.min(24, blk.start + dur);
+                movingBlockId = null;
+                saveState();
+                renderDaily();
+                showToast(`일정을 ${floatToTimeStr(blk.start)}–${hourLabel(blk.end)}로 이동했습니다.`);
+                if (googleToken && settings.pushToGcal) pushBlockToGcal(blk, currentDate);
+              }
+            }
+          }
+        }, true);
+
+        document.getElementById('daily-early-strip').addEventListener('click', (e) => {
+          const gcalEl = e.target.closest('[data-action="open-gcal-ev"]');
+          if (gcalEl) { openGcalEventModal(gcalEl.dataset); return; }
+          const blkEl = e.target.closest('[data-action="edit-block"]');
+          if (blkEl) openBlockModal(blkEl.dataset.id);
+        });
+
+        // Desktop HTML5 Drag & Drop on Daily timeline
+        dailyTl.addEventListener('dragstart', (e) => {
+          const blkEl = e.target.closest('.ptb-block[data-id]');
+          if (!blkEl) return;
+          e.dataTransfer.setData('text/plain', blkEl.dataset.id);
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        dailyTl.addEventListener('dragover', (e) => {
+          if (e.target.closest('#daily-ptb-canvas')) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+          }
+        });
+        dailyTl.addEventListener('drop', (e) => {
+          const canvas = e.target.closest('#daily-ptb-canvas');
+          if (!canvas) return;
+          e.preventDefault();
+          const blkId = e.dataTransfer.getData('text/plain');
+          const day = ensureDay(currentDate);
+          const blk = day.blocks.find(b => b.id === blkId);
+          if (!blk) return;
+          const rect = canvas.getBoundingClientRect();
+          const offY = Math.max(0, e.clientY - rect.top);
+          const newStart = Math.max(5, Math.min(23.5, snap15(5 + offY / 44)));
+          const dur = Math.max(0.25, blk.end - blk.start);
+          blk.start = newStart;
+          blk.end = Math.min(24, newStart + dur);
+          saveState();
+          renderDaily();
+          showToast(`드래그 이동 완료: ${floatToTimeStr(blk.start)}–${hourLabel(blk.end)}`);
+          if (googleToken && settings.pushToGcal) pushBlockToGcal(blk, currentDate);
+        });
+
+        // Weekly TO DO Edit Modal events
+        document.getElementById('edit-wt-dow-chips').addEventListener('click', (e) => {
+          const chip = e.target.closest('[data-edit-wt-date]');
+          if (chip) chip.classList.toggle('active');
+        });
+        document.getElementById('form-wt-edit').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('edit-wt-id').value;
+          const wk = ensureWeek(currentWeekStart);
+          const wt = wk.todos.find(x => x.id === id);
+          if (!wt) return;
+          wt.title = document.getElementById('edit-wt-title').value.trim();
+          wt.category = document.getElementById('edit-wt-cat').value;
+          wt.roleId = document.getElementById('edit-wt-role').value;
+          if (!wt.statusByDate) wt.statusByDate = {};
+          wt.statusByDate[currentDate] = document.getElementById('edit-wt-status').value;
+          wt.assignedDates = [...document.querySelectorAll('#edit-wt-dow-chips .dow-chip.active')].map(el => el.dataset.editWtDate).sort();
+          // Propagate title updates to any linked daily items
+          for (const day of Object.values(state.days || {})) {
+            for (const t of (day.tasks || [])) {
+              if (t.linkedWtId === wt.id) t.title = wt.title;
+            }
+          }
+          saveState();
+          closeModal('modal-wt-edit');
+          renderWeekly();
+          if (activeTab === 'daily') renderDaily();
+          showToast('주간 TO DO를 수정했습니다.');
+        });
+        document.getElementById('btn-wt-modal-delete').addEventListener('click', () => {
+          const id = document.getElementById('edit-wt-id').value;
+          const wk = ensureWeek(currentWeekStart);
+          wk.todos = wk.todos.filter(x => x.id !== id);
+          for (const day of Object.values(state.days || {})) {
+            if (Array.isArray(day.tasks)) day.tasks = day.tasks.filter(t => t.linkedWtId !== id);
+          }
+          saveState();
+          closeModal('modal-wt-edit');
+          renderWeekly();
+          showToast('주간 TO DO를 삭제했습니다.');
+        });
+
+        // Custom Category Modal events (Weekly -> Daily single source of truth)
+        document.getElementById('btn-add-custom-cat').addEventListener('click', () => {
+          document.getElementById('ccat-name').value = '';
+          openModal('modal-custom-cat');
+        });
+        document.getElementById('form-custom-cat').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('ccat-name').value.trim();
+          const [color, bg] = document.getElementById('ccat-color').value.split('|');
+          if (!name) return;
+          if (!Array.isArray(state.customCategories)) state.customCategories = [];
+          const code = 'c_' + Date.now().toString(36);
+          state.customCategories.push({ code, label: name, short: name, color, bg });
+          saveState();
+          syncCategoryDropdowns();
+          closeModal('modal-custom-cat');
+          renderWeekly();
+          showToast(`"${name}" 카테고리를 추가했습니다. 일간·주간에 즉시 연동됩니다.`);
+        });
+
+        // Google Calendar Event Modal events
+        document.getElementById('gcal-ev-allday').addEventListener('change', (e) => {
+          document.getElementById('gcal-ev-time-row').style.display = e.target.checked ? 'none' : 'grid';
+        });
+        document.getElementById('form-gcal-event').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (document.getElementById('gcal-ev-readonly').value === '1') return;
+          const rawId = document.getElementById('gcal-ev-id').value;
+          const title = document.getElementById('gcal-ev-title').value.trim();
+          const dateStr = document.getElementById('gcal-ev-date').value;
+          const allDay = document.getElementById('gcal-ev-allday').checked;
+          const start = timeStrToFloat(document.getElementById('gcal-ev-start').value);
+          const end = timeStrToFloat(document.getElementById('gcal-ev-end').value);
+          const memo = document.getElementById('gcal-ev-memo').value.trim();
+          if (!googleToken) { showToast('먼저 Google 로그인을 해 주세요.'); return; }
+          if (!allDay && end <= start) { showToast('종료 시간은 시작 시간보다 늦어야 합니다.'); return; }
+
+          const body = buildGcalEventBody({ id: rawId, title, allDay, start, end, memo, category: '개인' }, dateStr);
+          delete body.extendedProperties; // Keep user's own gcal event clean
+          try {
+            const resp = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(rawId)}`, {
+              method: 'PATCH',
+              headers: { Authorization: 'Bearer ' + googleToken, 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            });
+            if (handleGcalWriteError(resp.status)) return;
+            if (resp.status === 404) {
+              showToast('이미 삭제된 캘린더 일정입니다. 캐시를 갱신합니다.');
+            } else if (resp.ok) {
+              showToast('구글 캘린더 일정을 수정했습니다.');
+            }
+            closeModal('modal-gcal-event');
+            clearGcalLocalCache();
+            await loadMonthEvents(dateStr.slice(0, 7));
+            renderDaily();
+          } catch (err) {
+            showToast('캘린더 수정 중 오류가 발생했습니다.');
+          }
+        });
+
+        document.getElementById('btn-gcal-delete').addEventListener('click', async () => {
+          const rawId = document.getElementById('gcal-ev-id').value;
+          if (!rawId || !googleToken) { showToast('먼저 Google 로그인을 해 주세요.'); return; }
+          try {
+            const resp = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(rawId)}`, {
+              method: 'DELETE',
+              headers: { Authorization: 'Bearer ' + googleToken }
+            });
+            if (resp.status !== 404 && handleGcalWriteError(resp.status)) return;
+            closeModal('modal-gcal-event');
+            clearGcalLocalCache();
+            await loadMonthEvents(currentDate.slice(0, 7));
+            renderDaily();
+            showToast('구글 캘린더에서 일정을 삭제했습니다.');
+          } catch (err) {
+            showToast('캘린더 삭제 중 오류가 발생했습니다.');
+          }
+        });
+
+        document.getElementById('btn-gcal-hide').addEventListener('click', () => {
+          const rawId = document.getElementById('gcal-ev-id').value;
+          if (!rawId) return;
+          if (!Array.isArray(state.hiddenGcalIds)) state.hiddenGcalIds = [];
+          if (!state.hiddenGcalIds.includes(rawId)) state.hiddenGcalIds.push(rawId);
+          saveState();
+          closeModal('modal-gcal-event');
+          renderDaily();
+          showToast('읽기 전용 일정을 이 기기에서 숨겼습니다.');
+        });
+
+        document.getElementById('btn-gcal-copy-local').addEventListener('click', () => {
+          const title = document.getElementById('gcal-ev-title').value.trim();
+          const start = timeStrToFloat(document.getElementById('gcal-ev-start').value);
+          const end = timeStrToFloat(document.getElementById('gcal-ev-end').value);
+          const memo = document.getElementById('gcal-ev-memo').value.trim();
+          const day = ensureDay(currentDate);
+          const copy = { id: uid('b'), title, category: isFlight(title) ? '비행' : '개인', start, end: end > start ? end : Math.min(24, start + 1), memo };
+          day.blocks.push(copy);
+          saveState();
+          closeModal('modal-gcal-event');
+          renderDaily();
+          openBlockModal(copy.id);
+          showToast('로컬 복사본을 만들었습니다.');
+        });
+
+        // Reset sample data
         document.getElementById('btn-request-reset').addEventListener('click', () => {
           askConfirm('샘플 데이터 초기화', '모든 데이터를 기본 예시 데이터로 초기화하시겠습니까? 되돌릴 수 없습니다.', () => {
             state = buildSampleData();
